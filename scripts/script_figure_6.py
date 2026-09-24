@@ -98,6 +98,7 @@ def main():
         FuncFormatter(lambda v, _: f"{v / 1e6:.0f}M" if v else "0")
     )
     ax.grid(True, alpha=0.3)
+    ax.set_xlim(dates_train[0], dates_test[-1])
 
     os.makedirs(FIGURE_DIR, exist_ok=True)
     out = os.path.join(FIGURE_DIR, "figure_6_total_ice_prediction.png")
