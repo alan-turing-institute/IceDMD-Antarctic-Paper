@@ -18,7 +18,6 @@ import string
 import sys
 import warnings
 
-import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -160,7 +159,7 @@ if fit:
     print("=" * 60)
     print("fitting mrCOSTS...")
     print("")
-    mrc = mrCOSTS(
+    mrc = mrcosts.mrCOSTS(
         svd_rank_array=svd_ranks,
         window_length_array=window_lengths,
         step_size_array=step_sizes,
