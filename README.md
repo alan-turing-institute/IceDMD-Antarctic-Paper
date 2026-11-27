@@ -1,8 +1,18 @@
-# IceDMD: Sea Ice Concentration Forecasting with Dynamic Mode Decomposition
+# IceDMD: Antarctic Sea Ice Concentration Forecasting with Dynamic Mode Decomposition
 
-This repository details how to recreate the Figures from the manuscript "Data-driven
-Diagnostics and Forecasting of Antarctic Sea Ice Concentration" [DOI and link to preprint 
-to be added]. 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19679651.svg)](https://doi.org/10.5281/zenodo.19679651)
+[![arXiv](https://img.shields.io/badge/arXiv-2604.26594-b31b1b.svg)](https://arxiv.org/abs/2604.26594) 
+
+This repository details how to recreate the Figures from the manuscript "Multiscale decomposition reveals predictable interannual variability and climate trends in Antarctic sea ice loss" [DOI](https://doi.org/10.48550/arXiv.2604.26594). 
+
+![image](https://raw.githubusercontent.com/alan-turing-institute/IceDMD-Antarctic-Paper/refs/heads/main/figures/figure1.png)
+
+## Requirements
+
+- **Python**: 3.10+ (managed via conda — see `environment.yml`)
+- **RAM**: 8 GB minimum for figure generation from precomputed results; 32 GB required for full reproduction (DMD training and precomputation)
+- **Disk space**: ~1.5 GB for precomputed results only; ~24 GB for full raw data reproduction
+- **OS**: Linux or macOS recommended; Windows users should use WSL
 
 ## Quick start (just the figures)
 
@@ -42,8 +52,8 @@ Download the files listed below and place them under `data/`:
 
 | File | Size | Source |
 |------|------|--------|
-| `ice_conc_sh_ease2-250_icdr-v2p0_*.nc` | 5.7MB per day| `OSI-SAF v2.0` ([DOI](http://dx.doi.org/10.15770/EUM_SAF_OSI_0008)) |
-| `Antarctic_years_1989_2024i.pkl` | 22 GB | [Dropbox](https://www.dropbox.com/scl/fi/brr8s8z9s5sty6h7gz89p/Antarctic_years_1989_2024i.pkl?rlkey=qu2olfboxy1yw7awaqavcklia&dl=0) (post-processed) |
+| `ice_conc_sh_ease2-250_icdr-v2p0_*.nc` | 5.7MB per day| OSI-SAF v2.0 ([DOI](http://dx.doi.org/10.15770/EUM_SAF_OSI_0008)) |
+| `Antarctic_years_1989_2024i.pkl` | 22 GB | Zenodo ([DOI](https://doi.org/10.5281/zenodo.19679650)) (post-processed) |
 | `DMD_r_5_day_34_0_thin_2_win_7.pkl` | 616 MB | GitHub Release (upload in progress) |
 | `precomputed_results.pkl` | 1.3 GB | GitHub Release (upload in progress) |
 | `coarsened-15day.all-years.v2024-09-20.nc` | 36 MB | Github |
@@ -140,4 +150,21 @@ scripts/               One script per figure + DMD training + precompute
 data/                  Input data (not tracked in git except those used to fit mrCOSTS)
 figures/               Generated figures (not tracked in git)
 mrCOSTS analysis/      Notebook and script for performing the mrCOSTS analysis
+```
+
+## Citation
+
+If you use this code or data in your work, please cite:
+
+```bibtex
+@misc{yatsyshin2026multiscaledecompositionrevealspredictable,
+      title={Multiscale Decomposition Reveals Predictable Interannual Variability and Climate Trends in Antarctic Sea Ice Loss}, 
+      author={Peter Yatsyshin and Karl Lapo and Oliver Strickson and Louisa van Zeeland and J. Scott Hosking and J. Nathan Kutz},
+      year={2026},
+      eprint={2604.26594},
+      archivePrefix={arXiv},
+      primaryClass={physics.ao-ph},
+      url={https://arxiv.org/abs/2604.26594}, 
+}
+
 ```
