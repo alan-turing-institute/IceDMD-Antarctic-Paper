@@ -14,15 +14,13 @@ from the record start and drift through the calendar, so each target snapshot ge
 from every earlier year, the snapshots linearly interpolated to its position in the
 annual cycle (the centre of its window, on a 365-day calendar).
 
-The full-resolution example (scripts/build_example_data.py) builds them from daily
-data (`*_series`), cut at the fit end day and averaged over the same 15 days as each
-snapshot. Daily climatologies use a 365-day calendar (29 February dropped), laid out
-on the real calendar of the target days (29 February filled between 28 February and
-1 March).
+The full-resolution example (scripts/build_data_from_raw_obs.py) builds them from
+daily data (`*_series`), cut at the fit end day. Daily climatologies use a 365-day
+calendar (29 February dropped), laid out on the real calendar of the target days
+(29 February filled between 28 February and 1 March).
 
 - `all_prior_years_snapshots`, `lookback_trend_snapshots`: from 15-day snapshots
 - `all_prior_years_series`, `lookback_trend_series`: daily series from daily data
-- `target_days`, `on_snapshots`: daily target days and their snapshot averages
 - `write_cache`: store climatologies with the inputs that made them
 
 Testing the 15-day snapshot versions against the daily ones over the 125 hindcast
@@ -173,29 +171,12 @@ def lookback_trend_snapshots(
     return np.clip(mean + slope * (t_target - mean_t)[:, None], 0.0, 1.0)
 
 
-def target_days(daily_time, snapshot_times, window_days=15):
-    """The daily time stamps covered by the snapshots, plus one margin day each side.
-
-    The margin days let a 29 February at the edge of a snapshot be interpolated.
-    Days past the end of the record are not included, so the last snapshot of the
-    record covers only the days that exist, as in the observations.
-
-    :param daily_time: The `time` coordinate of the daily data (real calendar).
-    :param snapshot_times: Consecutive snapshot time stamps, `window_days` apart.
-    :param window_days: Length of each snapshot window (days).
-    :return: The selected `time` coordinate.
-    """
-    first_day = pd.Timestamp(snapshot_times[0]) - pd.Timedelta(days=1)
-    last_day = pd.Timestamp(snapshot_times[-1]) + pd.Timedelta(days=window_days)
-    return daily_time.sel(time=slice(first_day, last_day))
-
-
 def all_prior_years_series(daily, fit_end, days, min_days=MIN_DAYS):
     """All-prior-years climatology as a daily series on `days`.
 
     :param daily: Daily concentration, dims (time, x, y).
     :param fit_end: Last day that may be used (inclusive).
-    :param days: Target days (real calendar), e.g. from `target_days`.
+    :param days: Target days (real calendar), with one margin day each side.
     :param min_days: Fewer days from the record start to `fit_end` give None.
     :return: Climatology with dims (time, x, y) on `days`, or None.
     """
@@ -222,7 +203,7 @@ def lookback_trend_series(daily, fit_end, days, years=10, min_days=MIN_DAYS):
 
     :param daily: Daily concentration, dims (time, x, y).
     :param fit_end: Last day that may be used (inclusive).
-    :param days: Target days (real calendar), e.g. from `target_days`.
+    :param days: Target days (real calendar), with one margin day each side.
     :param years: Length of the look-back window (years of 365 days).
     :param min_days: Fewer look-back days give None (early fit ends).
     :return: Climatology with dims (time, x, y) on `days`, or None.
@@ -258,21 +239,6 @@ def lookback_trend_series(daily, fit_end, days, years=10, min_days=MIN_DAYS):
     series = series.clip(0.0, 1.0).drop_vars("dayofyear")
     series = series.convert_calendar("standard", missing=np.nan)
     return series.interpolate_na("time").transpose("time", "x", "y")
-
-
-def on_snapshots(series, snapshot_times, window_days=15):
-    """A daily series averaged over the windows of consecutive snapshots.
-
-    Each window holds the `window_days` days starting at a snapshot's time stamp.
-
-    :param series: Daily series, dims (time, x, y), from one of the series functions.
-    :param snapshot_times: Consecutive snapshot time stamps, `window_days` apart.
-    :param window_days: Length of each snapshot window (days).
-    :return: Series with dims (time, x, y) on `snapshot_times`.
-    """
-    series = series.sel(time=slice(snapshot_times[0], None))
-    snapshots = series.resample(time=f"{window_days}D").mean()
-    return snapshots.sel(time=snapshot_times)
 
 
 def write_cache(path, climatologies, inputs):

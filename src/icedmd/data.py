@@ -4,18 +4,14 @@ Sea ice concentration data: 15-day snapshots, fit/forecast times, mask, sea ice 
 The data are OSI SAF sea ice concentration coarsened from 25 km to 150 km (6 x 6
 cells), on a 72 x 72 grid. Concentration is a fraction (0-1) of the whole 150 km
 cell, so land counts as zero ice. The hindcast uses the 15-day snapshots of the
-whole record, in one file; the daily files (one per year) are read only by the
-provenance scripts.
+whole record, in one file (scripts/build_data_from_raw_obs.py).
 
 - `open_snapshots`: the 15-day snapshots of the whole record
-- `open_daily`: the daily record, read lazily (provenance scripts)
-- `snapshots_15day`: 15-day means of the daily record, as in the snapshot file
 - `fit_and_forecast_times`: snapshot times of one fit window and its forecast
 - `mask_mean_concentration`: cells whose mean concentration exceeds a threshold
 - `sea_ice_area`: sea ice area (10^6 km^2) over the masked cells
 """
 
-import glob
 import os
 
 import pandas as pd
@@ -26,9 +22,6 @@ SNAPSHOT_FILE = "coarsened-15day.all-years.v2024-09-20.nc"
 
 # Last day of the record: the last snapshot window holds only 2024-07-11 to 2024-07-14
 RECORD_END = "2024-07-14"
-
-# File names of the daily data, one file per year
-DAILY_PATTERN = "ice-concentration.coarsened.y*.v2024-09-16.nc"
 
 # Area of one 150 km cell (6 x 6 cells of 25 km), in km^2
 CELL_AREA_KM2 = (25 * 6) ** 2
@@ -51,35 +44,6 @@ def open_snapshots(data_dir, file_name=SNAPSHOT_FILE):
         raise FileNotFoundError(f"No snapshot file {path}")
     snapshots = xr.load_dataset(path).concentration
     return snapshots.transpose("time", "x", "y").fillna(0)
-
-
-def open_daily(data_dir, pattern=DAILY_PATTERN):
-    """Open the daily concentration record, one year per dask chunk.
-
-    Missing values are set to 0 (no ice).
-
-    :param data_dir: Folder with the daily files.
-    :param pattern: File name pattern of the daily files.
-    :return: Daily concentration, DataArray with dims (time, x, y), lazy.
-    """
-    files = sorted(glob.glob(os.path.join(data_dir, pattern)))
-    if not files:
-        raise FileNotFoundError(f"No daily files {pattern} in {data_dir}")
-    daily = xr.open_mfdataset(files, chunks={"time": 365}).concentration
-    return daily.transpose("time", "x", "y").fillna(0)
-
-
-def snapshots_15day(daily):
-    """15-day means of the daily record, as in the snapshot file (`open_snapshots`).
-
-    Consecutive 15-day windows start on the first day of the record. Each snapshot
-    is time-stamped with the first day of its window. The last window holds only the
-    days left at the end of the record (e.g. 4 days for a record ending 2024-07-14).
-
-    :param daily: Daily concentration, dims (time, x, y).
-    :return: 15-day snapshots, dims (time, x, y), computed.
-    """
-    return daily.resample(time="15D").mean().compute()
 
 
 def fit_and_forecast_times(snapshot_times, fit_end, fit_window_days, forecast_days):

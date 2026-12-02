@@ -101,14 +101,15 @@ src/icedmd/
   hindcast_dmd.py     hindcast loop for IceDMD
   hindcast_dap.py     hindcast loop for DAP
 configs/              hindcast.toml, example.toml and one file per model variant
-scripts/              climatologies, hindcast, example, figures, data provenance
+scripts/              data from the raw observations, climatologies, hindcast,
+                      example, figures
 results/              hindcast outputs (in git) and the example output (not in git)
 data/                 inputs, see data/README.md
 figures/              figures
 mrCOSTS analysis/     the mrCOSTS notebook and its script version
 ```
 
-The provenance scripts (`extract_full_resolution.py`, `coarsen_daily.py`, `build_example_data.py`) document how the inputs were made from the source data; they aren't needed to reproduce the figures (see `data/README.md`).
+`build_data_from_raw_obs.py` builds all data files (the land mask, the 15-day file and the example data) from the raw observations on Zenodo, identical to the files in git and on Zenodo; it isn't needed to reproduce the figures (see `data/README.md`).
 
 ## Citation
 
