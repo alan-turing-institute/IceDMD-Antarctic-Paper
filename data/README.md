@@ -1,18 +1,18 @@
 # Data
 
-Put the input files in this folder. The 15-day file and the land mask are in git; the others are on Zenodo (link to follow), or can be built from the raw observations (below).
+Put the input files in this folder. The 15-day file and the land mask are in git. The example data are built from the raw observations (below), and the mrCOSTS fits are on Zenodo (to be uploaded).
 
 ## Inputs
 
-| File | Size | Used by | Source |
-|------|------|---------|--------|
+| File | Size | Used by | Source                                  |
+|------|------|---------|-----------------------------------------|
 | `coarsened-15day.all-years.v2024-09-20.nc` | 36 MB | hindcast (`build_climatologies.py`, `run_hindcast.py`), mrCOSTS notebook (Figs 1–5, S1) | git, or built from the raw observations |
-| `example-2022-12-01.nc` | 294 MB | example, Figs 6–8 (`run_example.py`, figure scripts) | Zenodo, or built from the raw observations |
+| `example-2022-12-01.nc` | 294 MB | example, Figs 6–8 (`run_example.py`, figure scripts) | Built from the raw observations         |
 | `land-mask.nc` | 1.5 MB | mrCOSTS notebook, Fig 8 | git, or built from the raw observations |
-| `mrCOSTS fits/*.nc` | 320 MB | mrCOSTS notebook (`fit = False`) | Zenodo |
+| `mrCOSTS fits/*.nc` | 320 MB | mrCOSTS notebook (`fit = False`) | Zenodo (to be uploaded)                 |
 
 - The 15-day file holds OSI SAF sea ice concentration (fraction of the cell, land as zero ice), averaged over 6 x 6 cells of the 25 km grid (150 km) and over consecutive 15-day windows from 1989-01-01; the last window holds only 2024-07-11 to 2024-07-14.
-- The example file holds the full-resolution (25 km) daily data of the masked cells around the example fit end, with both backward-looking climatologies precomputed from the full record, so the example runs without the raw observations.
+- The example file holds the full-resolution (25 km) daily data of the masked cells around the example fit end, with both backward-looking climatologies precomputed from the full record, so the example forecast and its figures only need this file once it is built.
 - The mrCOSTS figures come from the saved fits. Refitting (`fit = True` in the notebook) with the pinned PyDMD gives somewhat different results.
 
 ## Generated
@@ -30,4 +30,4 @@ The raw observations are `Antarctic_years_1989_2024i.pkl` (23 GB, OSI SAF v2.0 d
 python build_data_from_raw_obs.py
 ```
 
-It writes `land-mask.nc`, the 15-day file and `example-2022-12-01.nc` into this folder, identical to the published files (checked bit for bit). It takes about 2 minutes and loads the whole pickle into memory (it has been run on a 16 GB laptop).
+It writes `land-mask.nc`, the 15-day file and `example-2022-12-01.nc` into this folder. The land mask and the 15-day file come out identical to the files in git (checked bit for bit), and the example data identical to the file used for the paper. It takes about 2 minutes and loads the whole pickle into memory (it has been run on a 16 GB laptop).

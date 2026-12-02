@@ -15,7 +15,8 @@ It has two parts:
 ## Requirements
 
 - Python 3.11 and the packages in `environment.yml`, including a pinned PyDMD commit (installed by conda, see below).
-- About 1 GB of disk for the inputs and outputs.
+- About 1 GB of disk for the hindcast and mrCOSTS inputs and outputs.
+- For the full-resolution example (Figs 6–8): the raw observations (23 GB) and enough memory to load them at once when building the example data (it has been run on a 16 GB laptop). The example output takes another 400 MB.
 - Linux or macOS; on Windows, use WSL.
 
 ## Setup
@@ -27,12 +28,28 @@ conda activate sic_dmd
 
 This also installs `icedmd` from `src/` as an editable package.
 
-The inputs are listed in [`data/README.md`](data/README.md). The 15-day file used by the hindcast and the mrCOSTS notebook (`coarsened-15day.all-years.v2024-09-20.nc`, 36 MB) and the land mask are in git; download the others from Zenodo (link to follow) into `data/`:
-
-- `example-2022-12-01.nc` (294 MB): the example forecast (Figs 6–8). It holds the full-resolution data around the example fit end; the full-resolution record itself is not published.
-- `mrCOSTS fits/*.nc` (320 MB): the saved mrCOSTS fits behind Figs 1–5 and S1.
-
 All commands below run from `scripts/` and take no options: the scripts use fixed paths in the repo, and the settings are in `configs/`. Outputs go to `results/` and figures to `figures/`.
+
+## Data
+
+The inputs are listed in [`data/README.md`](data/README.md).
+
+- The raw observations: OSI SAF v2.0 daily sea ice concentration on the 25 km grid, 1989–2024, processed into a pickle (`Antarctic_years_1989_2024i.pkl`, 23 GB) and available via Zenodo (https://doi.org/10.5281/zenodo.19679650). They are not provided through this repository. Download that file and add it to `data/`.
+
+Most of the downstream results, including the hindcasts and the mrCOSTS analysis, can be derived from the files included in the repository via git in `data/`:
+
+- The observations coarsened to 15 days and 150 km x 150 km (`coarsened-15day.all-years.v2024-09-20.nc`, 36 MB). It is used by the hindcast and the mrCOSTS notebook.
+- A land mask (`land-mask.nc`).
+
+To run the full-resolution example, you must first download the raw observations from Zenodo and run `build_data_from_raw_obs.py` (from `scripts/`) to create:
+
+- `example-2022-12-01.nc` (294 MB), which is used in the full-resolution example forecast (Figs 6–8).
+
+The same script also recreates the two files in git from the raw observations, identical to them.
+
+The mrCOSTS figures come from saved fits, which you download from Zenodo (to be uploaded) into `data/`:
+
+- `mrCOSTS fits/*.nc` (320 MB): the saved mrCOSTS fits behind Figs 1–5 and S1.
 
 ## Hindcast
 
@@ -48,13 +65,14 @@ python figure_crps_regimes.py
 ## Example forecast (Figs 6–8)
 
 ```bash
+python build_data_from_raw_obs.py
 python run_example.py
 python figure_6_example_sia.py
 python figure_7_example_mae.py
 python figure_8_example_maps.py
 ```
 
-`run_example.py` takes about 2 min and writes a 400 MB output, which is not in git.
+`build_data_from_raw_obs.py` needs the raw observations in `data/` and takes about 2 min. `run_example.py` takes about 2 min and writes a 400 MB output, which is not in git.
 
 ## mrCOSTS analysis (Figs 1–5, S1)
 
@@ -64,13 +82,14 @@ Run the notebook `mrCOSTS analysis/ice-dmd_mrcosts-figs.ipynb` with the `sic_dmd
 python "mrCOSTS analysis/ice-dmd_mrcosts-figs.py"
 ```
 
-By default (`fit = False`) it reads the saved fits from `data/mrCOSTS fits/` and reproduces the paper's figures. With `fit = True` it refits mrCOSTS (about 30 min) and overwrites the saved fits. A refit with the pinned PyDMD gives somewhat different results from the saved fits (e.g. band periods shift by a few percent), so the paper's figures come from the saved fits.
+By default (`fit = False`) it reads the saved fits from `data/mrCOSTS fits/` and reproduces the paper's figures. With `fit = True` it refits mrCOSTS and overwrites the saved fits.
 
 ## Reproducibility notes
 
 - The figures and outputs in git were made with `environment.yml`. The BOPDMD fits without eigenvalue constraints (configs `none` and `naive-auto-rank`) depend on the BLAS/LAPACK build: other builds change a few fit ends, and the regime statistics by up to about 0.02 × 10⁶ km². The constrained fits, DAP and the climatologies reproduce to rounding.
 - PyDMD is pinned to a commit of the `bopdmd-stability` branch of [klapo/PyDMD](https://github.com/klapo/PyDMD); the eigenvalue constraints the model uses exist only there.
 - The mrCOSTS band assignment depends on the scikit-learn version, which is pinned too.
+- Refitting mrCOSTS with the pinned PyDMD gives somewhat different results from the saved fits (e.g. band periods shift by a few percent) due to changes in PyDMD, so the paper's figures come from the saved fits.
 
 ## Figures
 
@@ -109,7 +128,7 @@ figures/              figures
 mrCOSTS analysis/     the mrCOSTS notebook and its script version
 ```
 
-`build_data_from_raw_obs.py` builds all data files (the land mask, the 15-day file and the example data) from the raw observations on Zenodo, identical to the files in git and on Zenodo; it isn't needed to reproduce the figures (see `data/README.md`).
+`build_data_from_raw_obs.py` builds all data files (the land mask, the 15-day file and the example data) from the raw observations on Zenodo. The example data are needed for Figs 6–8; the other two files are in git and come out identical (see `data/README.md`).
 
 ## Citation
 

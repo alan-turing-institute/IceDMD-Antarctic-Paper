@@ -24,6 +24,7 @@ Thumbs.db
 # Generated climatology cache (rebuilt by scripts/build_climatologies.py)
 data/climatology-cache.nc
 
-# Example data (294 MB, on Zenodo) and output (~400 MB, from scripts/run_example.py)
+# Example data (294 MB, from scripts/build_data_from_raw_obs.py) and output (~400 MB,
+# from scripts/run_example.py)
 data/example-*.nc
 results/example-*.nc
