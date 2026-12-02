@@ -12,10 +12,9 @@ Run scripts/run_hindcast.py first.
 
 Usage:
 
-    python figure_regime_summary.py [--results-dir ../results]
+    python figure_regime_summary.py
 """
 
-import argparse
 import os
 import tomllib
 
@@ -27,7 +26,10 @@ import xarray as xr
 
 from icedmd import evaluate
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+FIGURE_DIR = os.path.join(REPO_DIR, "figures")
+RESULTS_DIR = os.path.join(REPO_DIR, "results")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 # Set the plot style from the seaborn library
 sns.set_style("whitegrid")
@@ -58,12 +60,7 @@ OUTPUTS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--results-dir", default=os.path.join(REPO_DIR, "results"))
-    parser.add_argument("--figure-dir", default=os.path.join(REPO_DIR, "figures"))
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "hindcast.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "hindcast.toml"), "rb") as f:
         hindcast = tomllib.load(f)
     regimes = hindcast["regimes"]
 
@@ -72,7 +69,7 @@ def main():
     width = 0.8 / len(OUTPUTS)
 
     for n_out, (name, (label, colour)) in enumerate(OUTPUTS.items()):
-        ds = xr.load_dataset(os.path.join(args.results_dir, f"hindcast.{name}.nc"))
+        ds = xr.load_dataset(os.path.join(RESULTS_DIR, f"hindcast.{name}.nc"))
         errors = {"mae": 100 * ds.mae, "sia": abs(ds.sia_error)}
         offset = (n_out - (len(OUTPUTS) - 1) / 2) * width
         for ax, metric in zip(axes, ["mae", "sia"]):
@@ -148,9 +145,9 @@ def main():
     )
     fig.tight_layout()
 
-    os.makedirs(args.figure_dir, exist_ok=True)
+    os.makedirs(FIGURE_DIR, exist_ok=True)
     for extension in ["png", "pdf"]:
-        output = os.path.join(args.figure_dir, f"hindcast-regime-summary.{extension}")
+        output = os.path.join(FIGURE_DIR, f"hindcast-regime-summary.{extension}")
         fig.savefig(output, dpi=300, bbox_inches="tight")
         print(output)
 

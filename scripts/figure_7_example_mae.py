@@ -14,7 +14,6 @@ Usage:
     python figure_7_example_mae.py
 """
 
-import argparse
 import os
 
 import matplotlib.pyplot as plt
@@ -24,7 +23,10 @@ import seaborn as sns
 import tomllib
 import xarray as xr
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+EXAMPLE_RESULTS = os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
+FIGURE_DIR = os.path.join(REPO_DIR, "figures")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 # Set the plot style from the seaborn library
 sns.set_style("whitegrid")
@@ -54,15 +56,8 @@ FORECASTS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument(
-        "--results", default=os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
-    )
-    parser.add_argument("--figure-dir", default=os.path.join(REPO_DIR, "figures"))
-    args = parser.parse_args()
-
-    result = xr.load_dataset(args.results)
-    with open(os.path.join(REPO_DIR, "configs", "example.toml"), "rb") as f:
+    result = xr.load_dataset(EXAMPLE_RESULTS)
+    with open(os.path.join(CONFIG_DIR, "example.toml"), "rb") as f:
         example = tomllib.load(f)
     observed = np.isfinite(result.observed_sia.values)
     forecast_time = result.forecast_time.values[observed]
@@ -92,9 +87,9 @@ def main():
     )
     fig.tight_layout()
 
-    os.makedirs(args.figure_dir, exist_ok=True)
+    os.makedirs(FIGURE_DIR, exist_ok=True)
     for extension in ["png", "pdf"]:
-        output = os.path.join(args.figure_dir, f"figure-7-example-mae.{extension}")
+        output = os.path.join(FIGURE_DIR, f"figure-7-example-mae.{extension}")
         fig.savefig(output, dpi=300, bbox_inches="tight")
         print(output)
 

@@ -32,28 +32,26 @@ The inputs are listed in [`data/README.md`](data/README.md). The 15-day file use
 - `example-2022-12-01.nc` (294 MB): the example forecast (Figs 6–8). It holds the full-resolution data around the example fit end; the full-resolution record itself is not published.
 - `mrCOSTS fits/*.nc` (320 MB): the saved mrCOSTS fits behind Figs 1–5 and S1.
 
-All commands below run from `scripts/`. Outputs go to `results/` and figures to `figures/`.
+All commands below run from `scripts/` and take no options: the scripts use fixed paths in the repo, and the settings are in `configs/`. Outputs go to `results/` and figures to `figures/`.
 
 ## Hindcast
 
 ```bash
 python build_climatologies.py
-python run_hindcast.py --config baseline none naive-auto-rank dap --climatology
+python run_hindcast.py
 python figure_regime_summary.py
-python figure_crps_regimes.py --statistic mean
-python figure_crps_regimes.py --statistic median
+python figure_crps_regimes.py
 ```
 
-`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, a few seconds). The climatologies use only the 15-day snapshots up to each fit end, the same ones the fit uses. `run_hindcast.py` writes one `results/hindcast.<name>.nc` per config and per climatology (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
+`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, a few seconds). The climatologies use only the 15-day snapshots up to each fit end, the same ones the fit uses. `run_hindcast.py` runs the model configs listed in `configs/hindcast.toml` and the two climatologies, and writes one `results/hindcast.<name>.nc` for each (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
 
 ## Example forecast (Figs 6–8)
 
 ```bash
-python run_example.py --example-data ../data/example-2022-12-01.nc \
-    --output ../results/example-2022-12-01.nc
-python figure_6_example_sia.py --example-data ../data/example-2022-12-01.nc
+python run_example.py
+python figure_6_example_sia.py
 python figure_7_example_mae.py
-python figure_8_example_maps.py --example-data ../data/example-2022-12-01.nc
+python figure_8_example_maps.py
 ```
 
 `run_example.py` takes about 2 min and writes a 400 MB output, which is not in git.

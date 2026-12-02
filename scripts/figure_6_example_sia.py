@@ -10,10 +10,9 @@ Run scripts/run_example.py first.
 
 Usage:
 
-    python figure_6_example_sia.py --example-data ../data/example-2022-12-01.nc
+    python figure_6_example_sia.py
 """
 
-import argparse
 import os
 
 import matplotlib.pyplot as plt
@@ -21,7 +20,10 @@ import numpy as np
 import seaborn as sns
 import xarray as xr
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+EXAMPLE_DATA = os.path.join(REPO_DIR, "data", "example-2022-12-01.nc")
+EXAMPLE_RESULTS = os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
+FIGURE_DIR = os.path.join(REPO_DIR, "figures")
 
 # Set the plot style from the seaborn library
 sns.set_style("whitegrid")
@@ -51,16 +53,8 @@ FORECASTS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--example-data", required=True)
-    parser.add_argument(
-        "--results", default=os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
-    )
-    parser.add_argument("--figure-dir", default=os.path.join(REPO_DIR, "figures"))
-    args = parser.parse_args()
-
-    result = xr.load_dataset(args.results)
-    example = xr.load_dataset(args.example_data)
+    result = xr.load_dataset(EXAMPLE_RESULTS)
+    example = xr.load_dataset(EXAMPLE_DATA)
     cell_area_km2 = float(result.attrs["example_cell_area_km2"])
     forecast_time = result.forecast_time.values
 
@@ -97,9 +91,9 @@ def main():
     )
     fig.tight_layout()
 
-    os.makedirs(args.figure_dir, exist_ok=True)
+    os.makedirs(FIGURE_DIR, exist_ok=True)
     for extension in ["png", "pdf"]:
-        output = os.path.join(args.figure_dir, f"figure-6-example-sia.{extension}")
+        output = os.path.join(FIGURE_DIR, f"figure-6-example-sia.{extension}")
         fig.savefig(output, dpi=300, bbox_inches="tight")
         print(output)
 

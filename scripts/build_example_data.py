@@ -18,11 +18,9 @@ blocks of grid rows so that the full record never sits in memory at full resolut
 
 Usage:
 
-    python build_example_data.py --data-dir ../data/full-resolution \
-        --output ../data/example-2022-12-01.nc
+    python build_example_data.py
 """
 
-import argparse
 import os
 import time
 import tomllib
@@ -33,25 +31,23 @@ import xarray as xr
 
 from icedmd import climatology, data, utils
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+FULL_RESOLUTION_DIR = os.path.join(REPO_DIR, "data", "full-resolution")
+OUTPUT = os.path.join(REPO_DIR, "data", "example-2022-12-01.nc")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 # Grid rows (x) per block for the climatologies
 ROWS_PER_BLOCK = 48
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--data-dir", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "example.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "example.toml"), "rb") as f:
         example = tomllib.load(f)
     fit_end = pd.Timestamp(example["fit_end"])
     fit_start = fit_end - pd.Timedelta(days=example["fit_window_days"])
     forecast_end = pd.Timestamp(example["forecast_end"])
 
-    daily = data.open_daily(args.data_dir, example["daily_pattern"])
+    daily = data.open_daily(FULL_RESOLUTION_DIR, example["daily_pattern"])
     record_end = pd.Timestamp(daily.time.values[-1])
     print(f"record: {daily.time.values[0]:.10} to {record_end:%Y-%m-%d}")
 
@@ -138,9 +134,9 @@ def main():
         name: {"zlib": True, "complevel": 4}
         for name in ["observed", "all_prior_years", "lookback_trend"]
     }
-    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-    example_data.to_netcdf(args.output, encoding=encoding)
-    print(args.output)
+    os.makedirs(os.path.dirname(os.path.abspath(OUTPUT)), exist_ok=True)
+    example_data.to_netcdf(OUTPUT, encoding=encoding)
+    print(OUTPUT)
 
 
 if __name__ == "__main__":

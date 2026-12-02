@@ -1,21 +1,21 @@
 #!/usr/bin/env python
 """
-Run the hindcast of one or more model configs and of the climatology baselines.
+Run the hindcast of the model configs and of the climatology baselines.
 
-Each model config (configs/<name>.toml) is run with icedmd.hindcast_dmd or
-icedmd.hindcast_dap, according to its `model` entry, over the fit ends of the
-climatology cache, and written to <output-dir>/hindcast.<name>.nc. With
---climatology, the two climatology baselines of the cache are scored on the same
-forecast snapshots and written to <output-dir>/hindcast.climatology-<name>.nc.
+Each model config listed in configs/hindcast.toml (`configs`) is run with
+icedmd.hindcast_dmd or icedmd.hindcast_dap, according to its `model` entry, over the
+fit ends of the climatology cache, and written to results/hindcast.<name>.nc. If
+`score_climatologies` is true, the two backward-looking climatologies of the cache
+are scored on the same forecast snapshots and written to
+results/hindcast.climatology-<name>.nc.
 
 Build the climatology cache first (scripts/build_climatologies.py).
 
 Usage:
 
-    python run_hindcast.py --config baseline none naive-auto-rank dap --climatology
+    python run_hindcast.py
 """
 
-import argparse
 import os
 import time
 import tomllib
@@ -33,7 +33,11 @@ from icedmd import (
     utils,
 )
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DATA_DIR = os.path.join(REPO_DIR, "data")
+CACHE = os.path.join(REPO_DIR, "data", "climatology-cache.nc")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
+RESULTS_DIR = os.path.join(REPO_DIR, "results")
 
 # PyDMD warnings that carry no information for these fits
 warnings.filterwarnings("ignore", message="Input data condition number")
@@ -98,28 +102,16 @@ def score_climatology(snapshots, cache, name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--data-dir", default=os.path.join(REPO_DIR, "data"))
-    parser.add_argument(
-        "--cache", default=os.path.join(REPO_DIR, "data", "climatology-cache.nc")
-    )
-    parser.add_argument("--output-dir", default=os.path.join(REPO_DIR, "results"))
-    parser.add_argument("--config", nargs="*", default=[])
-    parser.add_argument("--climatology", action="store_true")
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "hindcast.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "hindcast.toml"), "rb") as f:
         hindcast = tomllib.load(f)
-    if not os.path.exists(args.cache):
-        raise FileNotFoundError(f"{args.cache}: run build_climatologies.py first")
-    cache = xr.load_dataset(args.cache)
-    snapshots = data.open_snapshots(args.data_dir)
-    os.makedirs(args.output_dir, exist_ok=True)
+    if not os.path.exists(CACHE):
+        raise FileNotFoundError(f"{CACHE}: run build_climatologies.py first")
+    cache = xr.load_dataset(CACHE)
+    snapshots = data.open_snapshots(DATA_DIR)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    for name in args.config:
-        config = predictive_dmd.read_config(
-            os.path.join(REPO_DIR, "configs", f"{name}.toml")
-        )
+    for name in hindcast["configs"]:
+        config = predictive_dmd.read_config(os.path.join(CONFIG_DIR, f"{name}.toml"))
         t_start = time.time()
         if config["model"] == "predictive_dmd":
             result = hindcast_dmd.run(snapshots, cache, hindcast, config, name)
@@ -128,17 +120,17 @@ def main():
         else:
             raise ValueError(f"{name}: unknown model {config['model']}")
         # The full config, for the record
-        with open(os.path.join(REPO_DIR, "configs", f"{name}.toml")) as f:
+        with open(os.path.join(CONFIG_DIR, f"{name}.toml")) as f:
             result.attrs["config_toml"] = f.read()
-        output = os.path.join(args.output_dir, f"hindcast.{name}.nc")
+        output = os.path.join(RESULTS_DIR, f"hindcast.{name}.nc")
         result.to_netcdf(output)
         print(f"{output} ({time.time() - t_start:.0f} s)")
 
-    if args.climatology:
+    if hindcast["score_climatologies"]:
         for name in ["all_prior_years", "lookback_trend"]:
             result = score_climatology(snapshots, cache, name)
             output = os.path.join(
-                args.output_dir, f"hindcast.climatology-{name.replace('_', '-')}.nc"
+                RESULTS_DIR, f"hindcast.climatology-{name.replace('_', '-')}.nc"
             )
             result.to_netcdf(output)
             print(output)

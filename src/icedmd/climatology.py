@@ -23,7 +23,7 @@ on the real calendar of the target days (29 February filled between 28 February 
 - `all_prior_years_snapshots`, `lookback_trend_snapshots`: from 15-day snapshots
 - `all_prior_years_series`, `lookback_trend_series`: daily series from daily data
 - `target_days`, `on_snapshots`: daily target days and their snapshot averages
-- `write_cache`, `read_cache`: store climatologies with the inputs that made them
+- `write_cache`: store climatologies with the inputs that made them
 
 Testing the 15-day snapshot versions against the daily ones over the 125 hindcast
 fit ends changed the first-year regime errors by at most 0.009 x 10^6 km^2 (|SIA
@@ -288,20 +288,3 @@ def write_cache(path, climatologies, inputs):
     encoding = {name: {"zlib": True, "complevel": 4} for name in climatologies}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     climatologies.to_netcdf(path, encoding=encoding)
-
-
-def read_cache(path, inputs):
-    """Read cached climatologies if the file exists and was made from `inputs`.
-
-    :param path: Cache file.
-    :param inputs: Dict of the inputs the climatologies must have been made from.
-    :return: The cached Dataset, or None if the file is missing or its stored
-        inputs differ from `inputs`.
-    """
-    if not os.path.exists(path):
-        return None
-    cached = xr.load_dataset(path)
-    for key, value in inputs.items():
-        if cached.attrs.get(f"input_{key}") != str(value):
-            return None
-    return cached

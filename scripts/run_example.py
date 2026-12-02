@@ -17,11 +17,9 @@ their MAE and SIA error.
 
 Usage:
 
-    python run_example.py --example-data ../data/example-2022-12-01.nc \
-        --output ../results/example-2022-12-01.nc
+    python run_example.py
 """
 
-import argparse
 import os
 import time
 import tomllib
@@ -34,7 +32,10 @@ from pydmd import BOPDMD
 
 from icedmd import dap, evaluate, predictive_dmd, utils
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+EXAMPLE_DATA = os.path.join(REPO_DIR, "data", "example-2022-12-01.nc")
+EXAMPLE_RESULTS = os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 # PyDMD warnings that carry no information for these fits
 warnings.filterwarnings("ignore", message="Input data condition number")
@@ -43,23 +44,18 @@ warnings.filterwarnings("ignore", message="Initial trial of Optimized DMD failed
 
 def read_model_config(name):
     """A model config from configs/<name>.toml."""
-    return predictive_dmd.read_config(os.path.join(REPO_DIR, "configs", f"{name}.toml"))
+    return predictive_dmd.read_config(os.path.join(CONFIG_DIR, f"{name}.toml"))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--example-data", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "example.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "example.toml"), "rb") as f:
         example = tomllib.load(f)
     cell_area_km2 = example["cell_area_km2"]
     fit_end = pd.Timestamp(example["fit_end"])
     fit_start = fit_end - pd.Timedelta(days=example["fit_window_days"])
     forecast_end = pd.Timestamp(example["forecast_end"])
 
-    example_data = xr.load_dataset(args.example_data)
+    example_data = xr.load_dataset(EXAMPLE_DATA)
     fit_times = pd.date_range(fit_start, fit_end)
     forecast_times = pd.date_range(fit_end + pd.Timedelta(days=1), forecast_end)
     fit_obs = example_data.observed.sel(time=fit_times).values
@@ -171,9 +167,9 @@ def main():
         name: {"zlib": True, "complevel": 4}
         for name in list(forecasts) + ["icedmd_bagging_std"]
     }
-    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-    result.to_netcdf(args.output, encoding=encoding)
-    print(args.output)
+    os.makedirs(os.path.dirname(os.path.abspath(EXAMPLE_RESULTS)), exist_ok=True)
+    result.to_netcdf(EXAMPLE_RESULTS, encoding=encoding)
+    print(EXAMPLE_RESULTS)
 
 
 if __name__ == "__main__":

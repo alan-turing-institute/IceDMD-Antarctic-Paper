@@ -5,15 +5,14 @@ Build the cache of backward-looking climatologies for the hindcast.
 For every fit end of the hindcast grid (configs/hindcast.toml), both baselines of
 `icedmd.climatology` are computed from the 15-day snapshots the fit uses (stamped on
 or before the fit end) on the fit and forecast snapshots, on the masked cells. The
-cache is a generated file, not kept in git. It is rebuilt when its stored inputs
-differ from the current ones, or with --recompute.
+cache is a generated file, not kept in git, rebuilt on every run (a few seconds); the
+settings it was made from are stored as attributes.
 
 Usage:
 
-    python build_climatologies.py [--data-dir ../data] [--recompute]
+    python build_climatologies.py
 """
 
-import argparse
 import os
 import time
 import tomllib
@@ -24,29 +23,24 @@ import xarray as xr
 
 from icedmd import climatology, data, utils
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DATA_DIR = os.path.join(REPO_DIR, "data")
+CACHE = os.path.join(REPO_DIR, "data", "climatology-cache.nc")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--data-dir", default=os.path.join(REPO_DIR, "data"))
-    parser.add_argument(
-        "--cache", default=os.path.join(REPO_DIR, "data", "climatology-cache.nc")
-    )
-    parser.add_argument("--recompute", action="store_true")
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "hindcast.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "hindcast.toml"), "rb") as f:
         settings = tomllib.load(f)
 
     # 15-day snapshots, the fixed mask and the snapshots on the masked cells
-    snapshots = data.open_snapshots(args.data_dir)
+    snapshots = data.open_snapshots(DATA_DIR)
     mask = data.mask_mean_concentration(snapshots, settings["mask_threshold"])
     snapshot_cells = utils.to_space_time(snapshots.values, mask.values).T
     snapshot_times = snapshots.time.values
     record_start = pd.Timestamp(snapshot_times[0])
 
-    # Only the settings the climatologies depend on (not e.g. the regimes)
+    # The settings the climatologies depend on (not e.g. the regimes), for the record
     climatology_settings = [
         "fit_end_first",
         "fit_end_last",
@@ -64,9 +58,6 @@ def main():
         "masked_cells": int(mask.sum()),
         **{key: settings[key] for key in climatology_settings},
     }
-    if not args.recompute and climatology.read_cache(args.cache, inputs) is not None:
-        print(f"cache up to date: {args.cache}")
-        return
 
     fit_ends = pd.date_range(
         settings["fit_end_first"],
@@ -159,8 +150,8 @@ def main():
             ),
         },
     )
-    climatology.write_cache(args.cache, cache, inputs)
-    print(args.cache)
+    climatology.write_cache(CACHE, cache, inputs)
+    print(CACHE)
 
 
 if __name__ == "__main__":

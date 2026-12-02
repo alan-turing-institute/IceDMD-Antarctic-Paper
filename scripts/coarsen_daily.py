@@ -16,14 +16,17 @@ float32 rounding of the input (the original was coarsened from the pickle).
 
 Usage:
 
-    python coarsen_daily.py --input-dir ../data/full-resolution --output-dir ../data
+    python coarsen_daily.py
 """
 
-import argparse
 import glob
 import os
 
 import xarray as xr
+
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+INPUT_DIR = os.path.join(REPO_DIR, "data", "full-resolution")
+OUTPUT_DIR = os.path.join(REPO_DIR, "data")
 
 # Cells per block in each direction: 6 x 25 km = 150 km
 BLOCK = 6
@@ -32,20 +35,15 @@ VERSION = "v2024-09-16"
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--input-dir", required=True)
-    parser.add_argument("--output-dir", required=True)
-    args = parser.parse_args()
-
-    files = sorted(glob.glob(os.path.join(args.input_dir, "ice-concentration.y*.nc")))
+    files = sorted(glob.glob(os.path.join(INPUT_DIR, "ice-concentration.y*.nc")))
     if not files:
-        raise FileNotFoundError(f"No full-resolution files in {args.input_dir}")
-    os.makedirs(args.output_dir, exist_ok=True)
+        raise FileNotFoundError(f"No full-resolution files in {INPUT_DIR}")
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     for path in files:
         year = os.path.basename(path).split(".")[1]
         output = os.path.join(
-            args.output_dir, f"ice-concentration.coarsened.{year}.{VERSION}.nc"
+            OUTPUT_DIR, f"ice-concentration.coarsened.{year}.{VERSION}.nc"
         )
         if os.path.exists(output):
             print(f"{output} exists, skipped")

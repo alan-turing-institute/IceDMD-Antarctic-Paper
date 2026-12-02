@@ -5,19 +5,18 @@ CRPS of the first-year SIA forecasts per regime, ranked as in SIPN South.
 One panel per regime of the fit end, with one horizontal bar per hindcast output
 (climatology baselines, predictive DMD configs, DAP), sorted from the best (top) to
 the worst. All forecasts are single members, so the CRPS of a forecast is its
-|SIA error| (10^6 km^2). The bar is its mean (default, as is usual for the CRPS) or
-median over all forecast snapshots with lead <= max_lead_days (configs/hindcast.toml)
-of all fit ends in the regime. Layout after the last figure of the SIPN South
-analyses (https://fmassonn.github.io/sipn-south.github.io/analyses/).
+|SIA error| (10^6 km^2). The bar is its mean (as is usual for the CRPS) or, in a
+second figure, its median over all forecast snapshots with lead <= max_lead_days
+(configs/hindcast.toml) of all fit ends in the regime. Layout after the last figure
+of the SIPN South analyses (https://fmassonn.github.io/sipn-south.github.io/analyses/).
 
 Run scripts/run_hindcast.py first.
 
 Usage:
 
-    python figure_crps_regimes.py [--results-dir ../results] [--statistic median]
+    python figure_crps_regimes.py
 """
 
-import argparse
 import os
 import tomllib
 
@@ -28,7 +27,10 @@ import xarray as xr
 
 from icedmd import evaluate
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+RESULTS_DIR = os.path.join(REPO_DIR, "results")
+FIGURE_DIR = os.path.join(REPO_DIR, "figures")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 # Set the plot style from the seaborn library
 sns.set_style("whitegrid")
@@ -59,28 +61,37 @@ OUTPUTS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--results-dir", default=os.path.join(REPO_DIR, "results"))
-    parser.add_argument("--figure-dir", default=os.path.join(REPO_DIR, "figures"))
-    parser.add_argument("--statistic", choices=["mean", "median"], default="mean")
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "hindcast.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "hindcast.toml"), "rb") as f:
         hindcast = tomllib.load(f)
     regimes = hindcast["regimes"]
 
-    # CRPS of a one-member forecast = |SIA error|; one row per output, one column
-    # per regime
+    # Regime statistics of the CRPS of a one-member forecast = |SIA error|
+    stats = []
+    for name in OUTPUTS:
+        ds = xr.load_dataset(os.path.join(RESULTS_DIR, f"hindcast.{name}.nc"))
+        stats.append(
+            evaluate.regime_statistics(
+                abs(ds.sia_error), ds.lead_days, regimes, hindcast["max_lead_days"]
+            )
+        )
+
+    os.makedirs(FIGURE_DIR, exist_ok=True)
+    for statistic in ["mean", "median"]:
+        # One row per output, one column per regime
+        crps = np.array([output_stats[statistic].values for output_stats in stats])
+        plot_crps(crps, statistic, regimes, hindcast["max_lead_days"])
+
+
+def plot_crps(crps, statistic, regimes, max_lead_days):
+    """One figure of the CRPS per regime, saved as png and pdf in FIGURE_DIR.
+
+    :param crps: CRPS statistic, (output, regime), outputs in the order of OUTPUTS.
+    :param statistic: "mean" or "median", for the title and file name.
+    :param regimes: Regimes (names in order).
+    :param max_lead_days: Longest lead included, for the title.
+    """
     labels = [label for label, _ in OUTPUTS.values()]
     colours = [colour for _, colour in OUTPUTS.values()]
-    crps = np.zeros((len(OUTPUTS), len(regimes)))
-    for n_out, name in enumerate(OUTPUTS):
-        ds = xr.load_dataset(os.path.join(args.results_dir, f"hindcast.{name}.nc"))
-        stats = evaluate.regime_statistics(
-            abs(ds.sia_error), ds.lead_days, regimes, hindcast["max_lead_days"]
-        )
-        crps[n_out] = stats[args.statistic].values
-
     fig, axes = plt.subplots(
         2, 2, figsize=(7.0, 4.5), sharex=True, layout="constrained"
     )
@@ -110,17 +121,17 @@ def main():
     for ax in axes[1]:
         ax.set_xlabel("CRPS = |SIA error| (10$^6$ km$^2$)")
     fig.suptitle(
-        f"CRPS of SIA, {args.statistic} over all forecasts with lead ≤ "
-        f"{hindcast['max_lead_days']} days, by regime of the fit end"
+        f"CRPS of SIA, {statistic} over all forecasts with lead ≤ "
+        f"{max_lead_days} days, by regime of the fit end"
     )
 
-    os.makedirs(args.figure_dir, exist_ok=True)
     for extension in ["png", "pdf"]:
         output = os.path.join(
-            args.figure_dir, f"hindcast-regime-crps-{args.statistic}.{extension}"
+            FIGURE_DIR, f"hindcast-regime-crps-{statistic}.{extension}"
         )
         fig.savefig(output, dpi=300, bbox_inches="tight")
         print(output)
+    plt.close(fig)
 
 
 if __name__ == "__main__":

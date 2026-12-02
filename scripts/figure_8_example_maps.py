@@ -15,10 +15,9 @@ Run scripts/run_example.py first.
 
 Usage:
 
-    python figure_8_example_maps.py --example-data ../data/example-2022-12-01.nc
+    python figure_8_example_maps.py
 """
 
-import argparse
 import os
 import tomllib
 
@@ -32,7 +31,12 @@ from matplotlib.colors import LinearSegmentedColormap
 
 from icedmd import utils
 
-REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
+REPO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+EXAMPLE_DATA = os.path.join(REPO_DIR, "data", "example-2022-12-01.nc")
+EXAMPLE_RESULTS = os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
+LAND_MASK = os.path.join(REPO_DIR, "data", "land-mask.nc")
+FIGURE_DIR = os.path.join(REPO_DIR, "figures")
+CONFIG_DIR = os.path.join(REPO_DIR, "configs")
 
 # Set the plot style from the seaborn library
 sns.set_style("whitegrid")
@@ -64,26 +68,15 @@ FORECASTS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--example-data", required=True)
-    parser.add_argument(
-        "--results", default=os.path.join(REPO_DIR, "results", "example-2022-12-01.nc")
-    )
-    parser.add_argument(
-        "--land-mask", default=os.path.join(REPO_DIR, "data", "land-mask.nc")
-    )
-    parser.add_argument("--figure-dir", default=os.path.join(REPO_DIR, "figures"))
-    args = parser.parse_args()
-
-    with open(os.path.join(REPO_DIR, "configs", "example.toml"), "rb") as f:
+    with open(os.path.join(CONFIG_DIR, "example.toml"), "rb") as f:
         example_config = tomllib.load(f)
-    result = xr.load_dataset(args.results)
-    example = xr.load_dataset(args.example_data)
+    result = xr.load_dataset(EXAMPLE_RESULTS)
+    example = xr.load_dataset(EXAMPLE_DATA)
     mask = example.mask.values
     # land-mask.nc: 1 = ocean, 0 = land
-    land = xr.load_dataset(args.land_mask).mask.values == 0
+    land = xr.load_dataset(LAND_MASK).mask.values == 0
     map_dates = [pd.Timestamp(date) for date in example_config["map_dates"]]
-    os.makedirs(args.figure_dir, exist_ok=True)
+    os.makedirs(FIGURE_DIR, exist_ok=True)
 
     # Part 1: maps, one row per field, one column per date. The maps are cropped to
     # the box around the masked cells (cells that ever hold ice) plus a margin, so
@@ -122,9 +115,7 @@ def main():
                 ax.set_ylabel(label)
     fig.tight_layout()
     for extension in ["png", "pdf"]:
-        output = os.path.join(
-            args.figure_dir, f"figure-8-example-maps-part1.{extension}"
-        )
+        output = os.path.join(FIGURE_DIR, f"figure-8-example-maps-part1.{extension}")
         fig.savefig(output, dpi=300, bbox_inches="tight")
         print(output)
     plt.close(fig)
@@ -203,9 +194,7 @@ def main():
         fontsize=7,
     )
     for extension in ["png", "pdf"]:
-        output = os.path.join(
-            args.figure_dir, f"figure-8-example-maps-part2.{extension}"
-        )
+        output = os.path.join(FIGURE_DIR, f"figure-8-example-maps-part2.{extension}")
         fig.savefig(output, dpi=300, bbox_inches="tight")
         print(output)
 
