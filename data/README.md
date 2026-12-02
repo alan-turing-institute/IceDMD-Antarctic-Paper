@@ -11,7 +11,7 @@ others are on Zenodo (link to follow).
 | `example-2022-12-01.nc` | 294 MB | example, Figs 6–8 (`run_example.py`, figure scripts) | Zenodo |
 | `coarsened-15day.all-years.v2024-09-20.nc` | 36 MB | mrCOSTS notebook (Figs 1–5, S1) | git |
 | `land-mask.nc` | 1.5 MB | mrCOSTS notebook | git |
-| `mrcosts fits/*.nc` | 320 MB | mrCOSTS notebook (`fit = False`) | Zenodo |
+| `mrCOSTS fits/*.nc` | 320 MB | mrCOSTS notebook (`fit = False`) | Zenodo |
 
 - The coarsened daily files hold OSI SAF daily sea ice concentration (fraction of
   the cell, land as zero ice), averaged over 6 x 6 cells of the 25 km grid (150 km).
