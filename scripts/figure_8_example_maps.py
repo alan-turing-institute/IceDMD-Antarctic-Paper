@@ -20,7 +20,6 @@ Usage:
 
 import argparse
 import os
-import sys
 import tomllib
 
 import matplotlib.dates
@@ -31,8 +30,7 @@ import seaborn as sns
 import xarray as xr
 from matplotlib.colors import LinearSegmentedColormap
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from icedmd import utils  # noqa: E402
+from icedmd import utils
 
 REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
 

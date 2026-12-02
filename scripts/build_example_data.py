@@ -24,7 +24,6 @@ Usage:
 
 import argparse
 import os
-import sys
 import time
 import tomllib
 
@@ -32,8 +31,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from icedmd import climatology, data, utils  # noqa: E402
+from icedmd import climatology, data, utils
 
 REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
 

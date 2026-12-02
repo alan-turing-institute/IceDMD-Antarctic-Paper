@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "icedmd"
+version = "0.1.0"
+description = "Antarctic sea ice concentration forecasts with DMD, for the IceDMD paper"
+requires-python = ">=3.11"
+# Dependencies are managed by environment.yml (conda), including the pinned PyDMD
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

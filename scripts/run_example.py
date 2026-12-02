@@ -23,7 +23,6 @@ Usage:
 
 import argparse
 import os
-import sys
 import time
 import tomllib
 import warnings
@@ -33,8 +32,7 @@ import pandas as pd
 import xarray as xr
 from pydmd import BOPDMD
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from icedmd import dap, evaluate, predictive_dmd, utils  # noqa: E402
+from icedmd import dap, evaluate, predictive_dmd, utils
 
 REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
 

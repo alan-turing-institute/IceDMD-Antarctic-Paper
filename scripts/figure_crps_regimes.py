@@ -19,7 +19,6 @@ Usage:
 
 import argparse
 import os
-import sys
 import tomllib
 
 import matplotlib.pyplot as plt
@@ -27,8 +26,7 @@ import numpy as np
 import seaborn as sns
 import xarray as xr
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from icedmd import evaluate  # noqa: E402
+from icedmd import evaluate
 
 REPO_DIR = os.path.join(os.path.dirname(__file__), "..")
 

@@ -1,18 +1,26 @@
 name: sic_dmd
 channels:
   - conda-forge
-#  - defaults
 dependencies:
   - python=3.11
-  - numpy>2.0
-  - scipy
-  - matplotlib
-  - tqdm
-  - dill
+  - numpy=2.4.3
+  - scipy=1.17.1
+  - pandas=3.0.2
+  - xarray=2026.4.0
+  - dask=2026.8.0
+  - cftime=1.6.6
+  # netCDF backend
+  - h5netcdf=1.8.1
+  - h5py=3.16.0
+  - matplotlib=3.10.8
+  - seaborn=0.13.2
+  # Only for the provenance scripts that read the original .pkl
+  - dill=0.4.1
+  # To run the mrCOSTS notebook in Jupyter
+  - ipykernel
   - pip
-  - xarray
-  - pandas
-  - seaborn
-  - h5py
   - pip:
-    - pydmd
+      # PyDMD branch bopdmd-stability (imag_pairs constraint, initial-guess fix)
+      - pydmd @ git+https://github.com/klapo/PyDMD@b01d257202b53cbdbad93c71a346884991fb4eda
+      # This repo's package, editable
+      - -e .
