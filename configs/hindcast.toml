@@ -1,0 +1,31 @@
+# Hindcast grid shared by all models and baselines.
+
+# Quarterly fit ends on 1 March, June, September and December
+fit_end_first = "1991-03-01"
+fit_end_last = "2024-03-01"
+fit_end_frequency = "QS-DEC"
+
+# Fit window and forecast period (days)
+fit_window_days = 730
+forecast_days = 730
+
+# A fit end is used only if all of these hold:
+# - the fit window starts on or after the record start
+# - at least this many forecast snapshots are observed
+min_forecast_snapshots = 6
+# - at least this many days from the record start to the fit end (climatologies)
+min_climatology_days = 1460
+
+# Climatology baselines
+mask_threshold = 0.01
+lookback_trend_years = 10
+
+# Evaluation: errors are summarised per regime (assigned by the fit end, start
+# inclusive, end exclusive) over the forecast snapshots up to max_lead_days
+max_lead_days = 365
+
+[regimes]
+"start-2002" = ["1991-01-01", "2002-01-01"]
+"2002-2012" = ["2002-01-01", "2012-01-01"]
+"2012-2019" = ["2012-01-01", "2019-01-01"]
+"2019-end" = ["2019-01-01", "2025-01-01"]

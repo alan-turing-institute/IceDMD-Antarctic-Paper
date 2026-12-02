@@ -1,0 +1,19 @@
+# Null test: rank 5 BOPDMD without eigenvalue constraints or initial guess.
+# The fit window and forecast length are in hindcast.toml.
+model = "predictive_dmd"
+
+[bopdmd]
+svd_rank = 5
+use_proj = true
+# No effect without "limited"; kept as in the ablation
+real_eig_limit = 0.01
+eig_constraints = []
+
+[initial_guess]
+# None: PyDMD makes its own initial guess
+periods_days = []
+include_dc = false
+
+[bagging]
+num_trials = 0
+trial_size = 0.2
