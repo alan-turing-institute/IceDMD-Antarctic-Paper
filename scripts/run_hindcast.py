@@ -12,8 +12,7 @@ Build the climatology cache first (scripts/build_climatologies.py).
 
 Usage:
 
-    python run_hindcast.py --data-dir ../data --cache ../data/climatology-cache.nc \
-        --config baseline none naive-auto-rank dap --climatology
+    python run_hindcast.py --config baseline none naive-auto-rank dap --climatology
 """
 
 import argparse
@@ -114,7 +113,7 @@ def main():
     if not os.path.exists(args.cache):
         raise FileNotFoundError(f"{args.cache}: run build_climatologies.py first")
     cache = xr.load_dataset(args.cache)
-    snapshots = data.snapshots_15day(data.open_daily(args.data_dir))
+    snapshots = data.open_snapshots(args.data_dir)
     os.makedirs(args.output_dir, exist_ok=True)
 
     for name in args.config:

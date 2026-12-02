@@ -15,7 +15,7 @@ It has two parts:
 ## Requirements
 
 - Python 3.11 and the packages in `environment.yml`, including a pinned PyDMD commit (installed by conda, see below).
-- About 1.5 GB of disk for the inputs and outputs.
+- About 1 GB of disk for the inputs and outputs.
 - Linux or macOS; on Windows, use WSL.
 
 ## Setup
@@ -27,9 +27,8 @@ conda activate sic_dmd
 
 This also installs `icedmd` from `src/` as an editable package.
 
-The inputs are listed in [`data/README.md`](data/README.md). The two small mrCOSTS inputs are in git; download the others from Zenodo (link to follow) into `data/`:
+The inputs are listed in [`data/README.md`](data/README.md). The 15-day file used by the hindcast and the mrCOSTS notebook (`coarsened-15day.all-years.v2024-09-20.nc`, 36 MB) and the land mask are in git; download the others from Zenodo (link to follow) into `data/`:
 
-- `ice-concentration.coarsened.y1989.v2024-09-16.nc` ... `y2024` (514 MB): the hindcast.
 - `example-2022-12-01.nc` (294 MB): the example forecast (Figs 6–8). It holds the full-resolution data around the example fit end; the full-resolution record itself is not published.
 - `mrCOSTS fits/*.nc` (320 MB): the saved mrCOSTS fits behind Figs 1–5 and S1.
 
@@ -45,7 +44,7 @@ python figure_crps_regimes.py --statistic mean
 python figure_crps_regimes.py --statistic median
 ```
 
-`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, about 2 min). `run_hindcast.py` writes one `results/hindcast.<name>.nc` per config and per climatology (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
+`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, a few seconds). The climatologies use only the 15-day snapshots up to each fit end, the same ones the fit uses. `run_hindcast.py` writes one `results/hindcast.<name>.nc` per config and per climatology (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
 
 ## Example forecast (Figs 6–8)
 
@@ -95,7 +94,7 @@ By default (`fit = False`) it reads the saved fits from `data/mrCOSTS fits/` and
 
 ```
 src/icedmd/
-  data.py             daily data, 15-day snapshots, fit/forecast times, mask, SIA
+  data.py             15-day snapshots, fit/forecast times, mask, SIA
   climatology.py      backward-looking climatologies
   predictive_dmd.py   IceDMD: config, BOPDMD settings, forecasts, bagging ensemble
   dap.py              damped anomaly persistence

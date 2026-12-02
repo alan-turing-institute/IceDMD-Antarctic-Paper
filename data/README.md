@@ -1,20 +1,21 @@
 # Data
 
-Put the input files in this folder. The two small mrCOSTS inputs are in git; the
-others are on Zenodo (link to follow).
+Put the input files in this folder. The 15-day file and the land mask are in git;
+the others are on Zenodo (link to follow).
 
 ## Inputs
 
 | File | Size | Used by | Source |
 |------|------|---------|--------|
-| `ice-concentration.coarsened.y1989.v2024-09-16.nc` ... `y2024` | ~15 MB per year (514 MB) | hindcast (`build_climatologies.py`, `run_hindcast.py`) | Zenodo |
+| `coarsened-15day.all-years.v2024-09-20.nc` | 36 MB | hindcast (`build_climatologies.py`, `run_hindcast.py`), mrCOSTS notebook (Figs 1–5, S1) | git |
 | `example-2022-12-01.nc` | 294 MB | example, Figs 6–8 (`run_example.py`, figure scripts) | Zenodo |
-| `coarsened-15day.all-years.v2024-09-20.nc` | 36 MB | mrCOSTS notebook (Figs 1–5, S1) | git |
 | `land-mask.nc` | 1.5 MB | mrCOSTS notebook | git |
 | `mrCOSTS fits/*.nc` | 320 MB | mrCOSTS notebook (`fit = False`) | Zenodo |
 
-- The coarsened daily files hold OSI SAF daily sea ice concentration (fraction of
-  the cell, land as zero ice), averaged over 6 x 6 cells of the 25 km grid (150 km).
+- The 15-day file holds OSI SAF sea ice concentration (fraction of the cell, land as
+  zero ice), averaged over 6 x 6 cells of the 25 km grid (150 km) and over
+  consecutive 15-day windows from 1989-01-01; the last window holds only
+  2024-07-11 to 2024-07-14.
 - The example file holds the full-resolution (25 km) daily data of the masked cells
   around the example fit end, with both backward-looking climatologies precomputed
   from the full record, since the full-resolution record is not published.
@@ -39,7 +40,8 @@ results. The processing chain:
 
 1. `extract_full_resolution.py`: the pickle to yearly full-resolution files
    (`full-resolution/ice-concentration.y*.v2026-11-27.nc`).
-2. `coarsen_daily.py`: those files to the coarsened daily files.
-3. `build_example_data.py`: those files to `example-2022-12-01.nc`.
-
-The 15-day file for mrCOSTS is the 15-day mean of the coarsened daily files.
+2. `coarsen_daily.py`: those files to coarsened daily files
+   (`ice-concentration.coarsened.y*.v2024-09-16.nc`, 514 MB).
+3. The 15-day file is the 15-day mean of the coarsened daily files
+   (`icedmd.data.snapshots_15day` reproduces it exactly).
+4. `build_example_data.py`: the full-resolution files to `example-2022-12-01.nc`.

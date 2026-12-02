@@ -1,12 +1,15 @@
 """
-Sea ice concentration data: daily files, 15-day snapshots, mask, sea ice area.
+Sea ice concentration data: 15-day snapshots, fit/forecast times, mask, sea ice area.
 
 The data are OSI SAF sea ice concentration coarsened from 25 km to 150 km (6 x 6
-cells), on a 72 x 72 grid, one file per year. Concentration is a fraction (0-1) of
-the whole 150 km cell, so land counts as zero ice.
+cells), on a 72 x 72 grid. Concentration is a fraction (0-1) of the whole 150 km
+cell, so land counts as zero ice. The hindcast uses the 15-day snapshots of the
+whole record, in one file; the daily files (one per year) are read only by the
+provenance scripts.
 
-- `open_daily`: the daily record, read lazily
-- `snapshots_15day`: 15-day means of the daily record
+- `open_snapshots`: the 15-day snapshots of the whole record
+- `open_daily`: the daily record, read lazily (provenance scripts)
+- `snapshots_15day`: 15-day means of the daily record, as in the snapshot file
 - `fit_and_forecast_times`: snapshot times of one fit window and its forecast
 - `mask_mean_concentration`: cells whose mean concentration exceeds a threshold
 - `sea_ice_area`: sea ice area (10^6 km^2) over the masked cells
@@ -18,11 +21,36 @@ import os
 import pandas as pd
 import xarray as xr
 
+# The 15-day snapshots of the whole record (also the mrCOSTS input)
+SNAPSHOT_FILE = "coarsened-15day.all-years.v2024-09-20.nc"
+
+# Last day of the record: the last snapshot window holds only 2024-07-11 to 2024-07-14
+RECORD_END = "2024-07-14"
+
 # File names of the daily data, one file per year
 DAILY_PATTERN = "ice-concentration.coarsened.y*.v2024-09-16.nc"
 
 # Area of one 150 km cell (6 x 6 cells of 25 km), in km^2
 CELL_AREA_KM2 = (25 * 6) ** 2
+
+
+def open_snapshots(data_dir, file_name=SNAPSHOT_FILE):
+    """Read the 15-day snapshots of the whole record.
+
+    Consecutive 15-day windows start on the first day of the record (1989-01-01);
+    each snapshot is time-stamped with the first day of its window and is the mean
+    of the daily data over it. The last window holds only the days left at the end
+    of the record (2024-07-11 to 2024-07-14). Missing values are set to 0 (no ice).
+
+    :param data_dir: Folder with the snapshot file.
+    :param file_name: Name of the snapshot file.
+    :return: 15-day snapshots, DataArray with dims (time, x, y), in memory.
+    """
+    path = os.path.join(data_dir, file_name)
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"No snapshot file {path}")
+    snapshots = xr.load_dataset(path).concentration
+    return snapshots.transpose("time", "x", "y").fillna(0)
 
 
 def open_daily(data_dir, pattern=DAILY_PATTERN):
@@ -42,7 +70,7 @@ def open_daily(data_dir, pattern=DAILY_PATTERN):
 
 
 def snapshots_15day(daily):
-    """15-day means of the daily record.
+    """15-day means of the daily record, as in the snapshot file (`open_snapshots`).
 
     Consecutive 15-day windows start on the first day of the record. Each snapshot
     is time-stamped with the first day of its window. The last window holds only the

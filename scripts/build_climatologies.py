@@ -3,14 +3,14 @@
 Build the cache of backward-looking climatologies for the hindcast.
 
 For every fit end of the hindcast grid (configs/hindcast.toml), both baselines of
-`icedmd.climatology` are computed from days up to the fit end only and averaged over
-the fit and forecast snapshots, on the masked cells. The cache is a generated file,
-not kept in git. It is rebuilt when its stored inputs differ from the current ones,
-or with --recompute.
+`icedmd.climatology` are computed from the 15-day snapshots the fit uses (stamped on
+or before the fit end) on the fit and forecast snapshots, on the masked cells. The
+cache is a generated file, not kept in git. It is rebuilt when its stored inputs
+differ from the current ones, or with --recompute.
 
 Usage:
 
-    python build_climatologies.py --data-dir ../data [--recompute]
+    python build_climatologies.py [--data-dir ../data] [--recompute]
 """
 
 import argparse
@@ -39,12 +39,12 @@ def main():
     with open(os.path.join(REPO_DIR, "configs", "hindcast.toml"), "rb") as f:
         settings = tomllib.load(f)
 
-    # Daily record in memory, its 15-day snapshots and the fixed mask
-    daily = data.open_daily(args.data_dir).load()
-    snapshots = data.snapshots_15day(daily)
+    # 15-day snapshots, the fixed mask and the snapshots on the masked cells
+    snapshots = data.open_snapshots(args.data_dir)
     mask = data.mask_mean_concentration(snapshots, settings["mask_threshold"])
-    record_start = pd.Timestamp(daily.time.values[0])
-    record_end = pd.Timestamp(daily.time.values[-1])
+    snapshot_cells = utils.to_space_time(snapshots.values, mask.values).T
+    snapshot_times = snapshots.time.values
+    record_start = pd.Timestamp(snapshot_times[0])
 
     # Only the settings the climatologies depend on (not e.g. the regimes)
     climatology_settings = [
@@ -59,8 +59,8 @@ def main():
         "lookback_trend_years",
     ]
     inputs = {
-        "daily_files": data.DAILY_PATTERN,
-        "record": f"{record_start:%Y-%m-%d} to {record_end:%Y-%m-%d}",
+        "snapshot_file": data.SNAPSHOT_FILE,
+        "record": f"{record_start:%Y-%m-%d} to {data.RECORD_END}",
         "masked_cells": int(mask.sum()),
         **{key: settings[key] for key in climatology_settings},
     }
@@ -79,7 +79,7 @@ def main():
     t_start = time.time()
     for fit_end in fit_ends:
         fit_times, forecast_times = data.fit_and_forecast_times(
-            snapshots.time.values,
+            snapshot_times,
             fit_end,
             settings["fit_window_days"],
             settings["forecast_days"],
@@ -89,16 +89,22 @@ def main():
             continue
         if forecast_times.size < settings["min_forecast_snapshots"]:
             continue
-        snapshot_times = np.concatenate([fit_times, forecast_times])
-        days = climatology.target_days(daily.time, snapshot_times)
+        target_times = np.concatenate([fit_times, forecast_times])
 
-        all_prior = climatology.all_prior_years_series(
-            daily, fit_end, days, settings["min_climatology_days"]
-        )
-        lookback_trend = climatology.lookback_trend_series(
-            daily,
+        all_prior = climatology.all_prior_years_snapshots(
+            snapshot_cells,
+            snapshot_times,
+            data.RECORD_END,
             fit_end,
-            days,
+            target_times,
+            settings["min_climatology_days"],
+        )
+        lookback_trend = climatology.lookback_trend_snapshots(
+            snapshot_cells,
+            snapshot_times,
+            data.RECORD_END,
+            fit_end,
+            target_times,
             settings["lookback_trend_years"],
             settings["min_climatology_days"],
         )
@@ -108,16 +114,10 @@ def main():
         rows.append(
             {
                 "fit_end": fit_end,
-                "snapshot_time": snapshot_times,
+                "snapshot_time": target_times,
                 "n_fit": fit_times.size,
-                "all_prior_years": utils.to_space_time(
-                    climatology.on_snapshots(all_prior, snapshot_times).values,
-                    mask.values,
-                ),
-                "lookback_trend": utils.to_space_time(
-                    climatology.on_snapshots(lookback_trend, snapshot_times).values,
-                    mask.values,
-                ),
+                "all_prior_years": all_prior.T,
+                "lookback_trend": lookback_trend.T,
             }
         )
     print(f"{len(rows)} fit ends, {time.time() - t_start:.0f} s")
@@ -152,8 +152,8 @@ def main():
         },
         attrs={
             "description": (
-                "Backward-looking climatologies (days up to each fit end only) on "
-                "the fit snapshots (first n_fit) and forecast snapshots of each fit "
+                "Backward-looking climatologies (snapshots up to each fit end only) "
+                "on the fit snapshots (first n_fit) and forecast snapshots of each fit "
                 "end, masked cells in the order of utils.to_space_time; see "
                 "icedmd.climatology and scripts/build_climatologies.py"
             ),
