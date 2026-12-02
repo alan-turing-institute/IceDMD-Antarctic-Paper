@@ -14,6 +14,9 @@ dependencies:
   - h5py=3.16.0
   - matplotlib=3.10.8
   - seaborn=0.13.2
+  # mrCOSTS sorts frequencies into bands with MiniBatchKMeans; other versions
+  # change the band assignment and the mrCOSTS figures
+  - scikit-learn=1.8.0
   # Only for the provenance scripts that read the original .pkl
   - dill=0.4.1
   # To run the mrCOSTS notebook in Jupyter
