@@ -4,9 +4,11 @@ Run the hindcast of the model configs and of the climatology baselines.
 
 Each model config listed in configs/hindcast.toml (`configs`) is run with
 icedmd.hindcast_dmd or icedmd.hindcast_dap, according to its `model` entry, over the
-fit ends of the climatology cache, and written to results/hindcast.<name>.nc. The
-two backward-looking climatologies of the cache are scored on the same forecast
-snapshots and written to results/hindcast.climatology-<name>.nc.
+fit ends of the climatology cache, and written to results/hindcast.<name>.nc. If
+`run_ablation` is true, the extra DMD configs of the ablation study
+(configs/dmd-ablation.toml) follow in the same way. The two backward-looking
+climatologies of the cache are scored on the same forecast snapshots and written to
+results/hindcast.climatology-<name>.nc.
 
 Build the climatology cache first (scripts/build_climatologies.py).
 
@@ -109,7 +111,12 @@ def main():
     snapshots = data.open_snapshots(DATA_DIR)
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    for name in hindcast["configs"]:
+    names = hindcast["configs"]
+    if hindcast["run_ablation"]:
+        with open(os.path.join(CONFIG_DIR, "dmd-ablation.toml"), "rb") as f:
+            names = names + tomllib.load(f)["configs"]
+
+    for name in names:
         config = predictive_dmd.read_config(os.path.join(CONFIG_DIR, f"{name}.toml"))
         t_start = time.time()
         if config["model"] == "predictive_dmd":

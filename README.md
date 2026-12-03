@@ -60,7 +60,7 @@ python figure_regime_summary.py
 python figure_crps_regimes.py
 ```
 
-`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, a few seconds). The climatologies use only the 15-day snapshots up to each fit end, the same ones the fit uses. `run_hindcast.py` runs the model configs listed in `configs/hindcast.toml` and the two climatologies, and writes one `results/hindcast.<name>.nc` for each (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
+`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, a few seconds). The climatologies use only the 15-day snapshots up to each fit end, the same ones the fit uses. `run_hindcast.py` runs the model configs listed in `configs/hindcast.toml`, the DMD ablation configs in `configs/dmd-ablation.toml` (if `run_ablation` is true) and the two climatologies, and writes one `results/hindcast.<name>.nc` for each (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
 
 ## Example forecast (Figs 6–8)
 

@@ -1,7 +1,12 @@
-# Hindcast grid shared by all models and baselines.
+# Grid of shared settings shared by all models used in the hindcast study.
+# Note, this is a subset of the DMD ablation study and can be used instead of the DMD
+# ablation.
 
 # scripts/run_hindcast.py should run these model configs (configs/<name>.toml).
 configs = ["baseline", "dap"]
+# If true, it also runs the extra DMD configs of the ablation study
+# (configs/dmd-ablation.toml) on the same grid
+run_ablation = true
 
 # Quarterly fit ends on 1 March, June, September and December
 fit_end_first = "1991-03-01"

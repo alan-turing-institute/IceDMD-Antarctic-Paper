@@ -1,0 +1,17 @@
+# IceDMD ablation model: rank 4 without eigenvalue constraints or initial guess.
+# The fit window and forecast length are in hindcast.toml.
+model = "predictive_dmd"
+
+[bopdmd]
+svd_rank = 4
+use_proj = true
+eig_constraints = []
+
+[initial_guess]
+# None: PyDMD makes its own initial guess
+periods_days = []
+include_dc = false
+
+[bagging]
+num_trials = 0
+trial_size = 0.2
