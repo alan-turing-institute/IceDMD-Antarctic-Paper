@@ -1,9 +1,7 @@
 # Hindcast grid shared by all models and baselines.
 
-# What scripts/run_hindcast.py runs: these model configs (configs/<name>.toml) and,
-# if true, the two backward-looking climatologies
-configs = ["baseline", "none", "naive-auto-rank", "dap"]
-score_climatologies = true
+# scripts/run_hindcast.py should run these model configs (configs/<name>.toml).
+configs = ["baseline", "dap"]
 
 # Quarterly fit ends on 1 March, June, September and December
 fit_end_first = "1991-03-01"

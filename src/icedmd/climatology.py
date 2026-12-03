@@ -8,24 +8,28 @@ Both baselines use only data up to the fit end, never the forecast years:
   fit end, plus a linear trend of the climatological anomaly fitted per cell and
   position in the annual cycle over the same years and extrapolated to each target.
 
-The hindcast builds them from the 15-day snapshots (`*_snapshots`), with the same
-snapshots the fit uses (stamped on or before the fit end). The 15-day windows run on
-from the record start and drift through the calendar, so each target snapshot gets,
-from every earlier year, the snapshots linearly interpolated to its position in the
-annual cycle (the centre of its window, on a 365-day calendar).
+Each comes in two versions, named by their input:
 
-The full-resolution example (scripts/build_data_from_raw_obs.py) builds them from
-daily data (`*_series`), cut at the fit end day. Daily climatologies use a 365-day
-calendar (29 February dropped), laid out on the real calendar of the target days
-(29 February filled between 28 February and 1 March).
+- `all_prior_years_15day`, `lookback_trend_15day`: from the 15-day snapshots, used
+  by the hindcast and the ablation (scripts/build_climatologies.py);
+- `all_prior_years_daily`, `lookback_trend_daily`: from daily data, used by the
+  full-resolution example (scripts/build_data_from_raw_obs.py).
 
-- `all_prior_years_snapshots`, `lookback_trend_snapshots`: from 15-day snapshots
-- `all_prior_years_series`, `lookback_trend_series`: daily series from daily data
-- `write_cache`: store climatologies with the inputs that made them
+`write_cache` stores climatologies with the inputs that made them.
 
-Testing the 15-day snapshot versions against the daily ones over the 125 hindcast
-fit ends changed the first-year regime errors by at most 0.009 x 10^6 km^2 (|SIA
-error|) and 0.07 percentage points (MAE), far less than the gaps between methods.
+The 15-day versions use the snapshots stamped on or before the fit end, the same
+cut-off as the fit. The 15-day windows run on from the record start and drift
+through the calendar, so each target snapshot gets, from every earlier year, the
+snapshots linearly interpolated to its position in the annual cycle (the centre of
+its window, on a 365-day calendar).
+
+The daily versions are cut at the fit end day. They use a 365-day calendar
+(29 February dropped), laid out on the real calendar of the target days (29 February
+filled between 28 February and 1 March).
+
+Testing the 15-day versions against the daily ones over the 125 hindcast fit ends
+changed the first-year regime errors by at most 0.009 x 10^6 km^2 (|SIA error|) and
+0.07 percentage points (MAE), far less than the gaps between methods.
 """
 
 import os
@@ -99,13 +103,19 @@ def at_annual_phase(t_used, values_used, t_target):
     return values, t
 
 
-def all_prior_years_snapshots(
+def all_prior_years_15day(
     snapshots, snapshot_times, record_end, fit_end, target_times, min_days=MIN_DAYS
 ):
-    """All-prior-years climatology from the 15-day snapshots.
+    """All-prior-years climatology from 15-day snapshots.
 
-    Uses the snapshots stamped on or before `fit_end`, so it ends with the last
-    snapshot of the fit.
+    Backward-looking: uses the snapshots stamped on or before `fit_end`, so it ends
+    with the last snapshot of the fit.
+
+    The 15-day windows drift through the calendar, so snapshots from different years
+    don't fall on the same day of the year. Each year's snapshots are therefore
+    linearly interpolated to each target's position in the annual cycle (its window
+    centre on a 365-day calendar, `at_annual_phase`), and the climatology is the mean
+    over the years.
 
     :param snapshots: All snapshots on the masked cells, (n_time, n_cells).
     :param snapshot_times: Their time stamps (first day of each window).
@@ -127,7 +137,7 @@ def all_prior_years_snapshots(
     return np.nanmean(values, axis=0)
 
 
-def lookback_trend_snapshots(
+def lookback_trend_15day(
     snapshots,
     snapshot_times,
     record_end,
@@ -136,11 +146,13 @@ def lookback_trend_snapshots(
     years=10,
     min_days=MIN_DAYS,
 ):
-    """10-yr look-back + linear trend climatology from the 15-day snapshots.
+    """10-yr climatology + linear trend from 15-day snapshots.
 
-    Uses the snapshots stamped in the `years` x 365 days up to `fit_end`. The trend
-    is the least-squares slope against time of the look-back values at each
-    target's phase, per cell; each line passes through their mean. Climatology plus
+    Uses the snapshots stamped in the `years` x 365 days up to `fit_end`. As in
+    `all_prior_years_15day`, each look-back year's snapshots are first linearly
+    interpolated to each target's position in the annual cycle (`at_annual_phase`).
+    The trend is the least-squares slope against time of these interpolated values,
+    per target and cell; each line passes through their mean. Climatology plus
     trend is clipped to [0, 1].
 
     :param snapshots: All snapshots on the masked cells, (n_time, n_cells).
@@ -171,8 +183,10 @@ def lookback_trend_snapshots(
     return np.clip(mean + slope * (t_target - mean_t)[:, None], 0.0, 1.0)
 
 
-def all_prior_years_series(daily, fit_end, days, min_days=MIN_DAYS):
-    """All-prior-years climatology as a daily series on `days`.
+def all_prior_years_daily(daily, fit_end, days, min_days=MIN_DAYS):
+    """All-prior-years climatology from daily data.
+
+    Backward-looking: uses all days up to and including `fit_end`.
 
     :param daily: Daily concentration, dims (time, x, y).
     :param fit_end: Last day that may be used (inclusive).
@@ -193,8 +207,8 @@ def all_prior_years_series(daily, fit_end, days, min_days=MIN_DAYS):
     return series.interpolate_na("time").transpose("time", "x", "y")
 
 
-def lookback_trend_series(daily, fit_end, days, years=10, min_days=MIN_DAYS):
-    """10-yr look-back + linear trend climatology as a daily series on `days`.
+def lookback_trend_daily(daily, fit_end, days, years=10, min_days=MIN_DAYS):
+    """10-yr climatology + linear trend from daily data.
 
     The look-back covers the `years` x 365 days up to `fit_end`. The trend is the
     least-squares slope of the climatological anomaly against time, per cell and day

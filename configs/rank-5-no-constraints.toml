@@ -5,8 +5,6 @@ model = "predictive_dmd"
 [bopdmd]
 svd_rank = 5
 use_proj = true
-# No effect without "limited"; kept as in the ablation
-real_eig_limit = 0.01
 eig_constraints = []
 
 [initial_guess]

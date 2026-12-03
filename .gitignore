@@ -28,3 +28,6 @@ data/climatology-cache.nc
 # from scripts/run_example.py)
 data/example-*.nc
 results/example-*.nc
+
+# Withheld validation observations from 2024-07-15 (Zenodo, not in git)
+data/OSI-SAF-sea-ice.*.nc

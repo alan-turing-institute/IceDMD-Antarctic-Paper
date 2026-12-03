@@ -4,10 +4,9 @@ Run the hindcast of the model configs and of the climatology baselines.
 
 Each model config listed in configs/hindcast.toml (`configs`) is run with
 icedmd.hindcast_dmd or icedmd.hindcast_dap, according to its `model` entry, over the
-fit ends of the climatology cache, and written to results/hindcast.<name>.nc. If
-`score_climatologies` is true, the two backward-looking climatologies of the cache
-are scored on the same forecast snapshots and written to
-results/hindcast.climatology-<name>.nc.
+fit ends of the climatology cache, and written to results/hindcast.<name>.nc. The
+two backward-looking climatologies of the cache are scored on the same forecast
+snapshots and written to results/hindcast.climatology-<name>.nc.
 
 Build the climatology cache first (scripts/build_climatologies.py).
 
@@ -126,14 +125,13 @@ def main():
         result.to_netcdf(output)
         print(f"{output} ({time.time() - t_start:.0f} s)")
 
-    if hindcast["score_climatologies"]:
-        for name in ["all_prior_years", "lookback_trend"]:
-            result = score_climatology(snapshots, cache, name)
-            output = os.path.join(
-                RESULTS_DIR, f"hindcast.climatology-{name.replace('_', '-')}.nc"
-            )
-            result.to_netcdf(output)
-            print(output)
+    for name in ["all_prior_years", "lookback_trend"]:
+        result = score_climatology(snapshots, cache, name)
+        output = os.path.join(
+            RESULTS_DIR, f"hindcast.climatology-{name.replace('_', '-')}.nc"
+        )
+        result.to_netcdf(output)
+        print(output)
 
 
 if __name__ == "__main__":

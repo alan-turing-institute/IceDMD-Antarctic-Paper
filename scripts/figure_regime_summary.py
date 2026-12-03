@@ -53,7 +53,7 @@ OUTPUTS = {
     "climatology-all-prior-years": ("Climatology, all prior years", "#BBBBBB"),
     "climatology-lookback-trend": ("Climatology, 10-yr + trend", "#66CCEE"),
     "baseline": ("IceDMD", "#4477AA"),
-    "none": ("IceDMD, no constraints or initial guess", "#CCBB44"),
+    "rank-5-no-constraints": ("IceDMD, no constraints or initial guess", "#CCBB44"),
     "naive-auto-rank": ("BOPDMD defaults, automatic rank", "#EE6677"),
     "dap": ("DAP", "#228833"),
 }

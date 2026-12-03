@@ -6,27 +6,23 @@ Reads Antarctic_years_1989_2024i.pkl (OSI SAF v2.0 daily sea ice concentration o
 the 432 x 432, 25 km grid, 1989-01-01 to 2024-07-14; on Zenodo, see data/README.md)
 and writes into data/:
 
-1. land-mask.nc: 1 = ocean, 0 = land, on the 432 x 432 grid.
-2. coarsened-15day.all-years.v2024-09-20.nc: the 15-day snapshots of the hindcast
-   and the mrCOSTS analysis. Each day is averaged over 6 x 6 blocks of cells (x
-   first, then y), giving a 72 x 72, 150 km grid, and the days are averaged over
-   consecutive 15-day windows from 1989-01-01 (the last window holds only
-   2024-07-11 to 2024-07-14). Computed in float64 from the pickle, as in the
-   original data-prep notebook (Ice_DMD/notebooks/ice-dmd_data-prep.ipynb).
-3. example-2022-12-01.nc: the data of the example forecast at full resolution
-   (configs/example.toml), on the cells whose mean concentration over the record
-   exceeds the mask threshold: the observed daily concentration from the start of
-   the fit window to the end of the record, and both backward-looking climatologies
-   (all prior years; 10-yr look-back + trend) from days up to the fit end only, as
-   daily series from the start of the fit window to the end of the forecast.
-   Computed in float32, which halves the memory of the full-resolution record.
+1. land-mask.nc: 1 = ocean, 0 = land, on the 25 km grid.
+2. coarsened-15day.all-years.v2024-09-20.nc: the 15-day snapshots for the hindcast
+   and the mrCOSTS analysis. Each day is averaged over 6 x 6 blocks of cells yielding a
+   150 km grid. Time is averaged over consecutive 15-day windows starting from
+   1989-01-01.
+3. example-2022-12-01.nc: All data for the example forecast at 25 km resolution and
+   daily resolution (configs/example.toml). Includes
+   - The observed daily concentration from the start of the fit window (2022-12-01)
+   to the end of the record (2024-07-14)
+   - The stationary climatology computed from all times prior to 2022-12-01.
+   - Climatology + 10 year linear trend, computed pixel-by-pixel.
 
-The pickle holds, in order: the land mask (True on land), an ice mask, one array of
-daily concentration (day, x, y) per year from 1989 (float64, fraction of the cell,
-land as zero ice), monthly and weekly means, and the x and y coordinates. Each
-year's days start on 1 January; the number of days is that year's array length.
-Only the land mask, the daily arrays and the coordinates are used. dill loads the
-whole pickle into memory (about 23 GB); it has been run on a 16 GB laptop.
+The raw observation pickle holds, in order: the land mask (True on land), an ice mask,
+array of daily concentration (day, x, y) per year from 1989, monthly and weekly
+means, and the x and y coordinates. Each year's days start on 1 January; the number
+of days is that year's array length. Only the land mask, the daily arrays and the
+coordinates are used.
 
 Usage:
 
@@ -64,17 +60,17 @@ def main():
     with open(PICKLE, "rb") as f:
         land, _, years, _, _, x, y = dill.load(f)
     del _
+
+    write_land_mask(land, x, y)
+    del land
+
     print(f"loaded {len(years)} years in {time.time() - t_start:.0f} s", flush=True)
     times = [
         pd.date_range(f"{FIRST_YEAR + n_year}-01-01", periods=days.shape[0], freq="1D")
         for n_year, days in enumerate(years)
     ]
 
-    write_land_mask(land, x, y)
-    del land
-
-    # Coarsen each year from the float64 arrays, then keep the full-resolution
-    # record in float32 for the example
+    # Coarsen the observations used for the hindcasts and ablation study.
     coarsened = []
     for n_year, (days, days_time) in enumerate(zip(years, times)):
         coarsened.append(coarsen_year(days, days_time, x, y))
@@ -83,6 +79,7 @@ def main():
     write_snapshots(coarsened, [days_time.size for days_time in times])
     del coarsened
 
+    #  Then keep the full-resolution record for the full-resolution example.
     write_example(years, times, x, y, example)
 
 
@@ -125,7 +122,7 @@ def write_snapshots(coarsened, year_lengths):
         "OSI SAF sea ice concentration (fraction of the cell, land as zero ice) "
         f"averaged over {BLOCK} x {BLOCK} cells of the 25 km grid (150 km) and over "
         "consecutive 15-day windows from the record start (time stamp: first day of "
-        "the window); by scripts/build_data_from_raw_obs.py"
+        "the window)."
     )
     output = os.path.join(OUTPUT_DIR, data.SNAPSHOT_FILE)
     snapshots.to_netcdf(output)
@@ -175,10 +172,10 @@ def write_example(years, times, x, y, example):
         rows = slice(row_start, row_start + ROWS_PER_BLOCK)
         block = daily.isel(x=rows).sel(time=slice(None, fit_end)).load()
         block_mask = mask.isel(x=rows).values
-        all_prior = climatology.all_prior_years_series(
+        all_prior = climatology.all_prior_years_daily(
             block, fit_end, days, example["min_climatology_days"]
         )
-        lookback_trend = climatology.lookback_trend_series(
+        lookback_trend = climatology.lookback_trend_daily(
             block,
             fit_end,
             days,

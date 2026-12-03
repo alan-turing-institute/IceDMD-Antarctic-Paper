@@ -82,7 +82,7 @@ def main():
             continue
         target_times = np.concatenate([fit_times, forecast_times])
 
-        all_prior = climatology.all_prior_years_snapshots(
+        all_prior = climatology.all_prior_years_15day(
             snapshot_cells,
             snapshot_times,
             data.RECORD_END,
@@ -90,7 +90,7 @@ def main():
             target_times,
             settings["min_climatology_days"],
         )
-        lookback_trend = climatology.lookback_trend_snapshots(
+        lookback_trend = climatology.lookback_trend_15day(
             snapshot_cells,
             snapshot_times,
             data.RECORD_END,
