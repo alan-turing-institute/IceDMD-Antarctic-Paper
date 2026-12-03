@@ -1,156 +1,134 @@
 # IceDMD: Antarctic Sea Ice Concentration Forecasting with Dynamic Mode Decomposition
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19679651.svg)](https://doi.org/10.5281/zenodo.19679651)
-[![arXiv](https://img.shields.io/badge/arXiv-2604.26594-b31b1b.svg)](https://arxiv.org/abs/2604.26594) 
+[![arXiv](https://img.shields.io/badge/arXiv-2604.26594-b31b1b.svg)](https://arxiv.org/abs/2604.26594)
 
-This repository details how to recreate the Figures from the manuscript "Multiscale decomposition reveals predictable interannual variability and climate trends in Antarctic sea ice loss" [DOI](https://doi.org/10.48550/arXiv.2604.26594). 
+This repository reproduces the figures and analysis of the manuscript "Multiscale decomposition reveals predictable interannual variability and climate trends in Antarctic sea ice loss" ([DOI](https://doi.org/10.48550/arXiv.2604.26594)).
 
 ![image](https://raw.githubusercontent.com/alan-turing-institute/IceDMD-Antarctic-Paper/refs/heads/main/figures/figure1.png)
 
+It has two parts:
+
+- **mrCOSTS analysis** (Figs 1–5, S1): a multiresolution decomposition of the 150 km, 15-day sea ice concentration record, in a notebook.
+- **IceDMD forecasts** (Figs 6–8 and the hindcast): the `icedmd` package, a predictive DMD (BOPDMD with a constrained annual, half-annual and decaying mode), compared with damped anomaly persistence (DAP) and two backward-looking climatologies. The hindcast scores every method on the same 125 quarterly fit ends at 150 km and 15 days; the example forecast (Figs 6–8) runs at the full 25 km, daily resolution from 2022-12-01.
+
 ## Requirements
 
-- **Python**: 3.10+ (managed via conda — see `environment.yml`)
-- **RAM**: 8 GB minimum for figure generation from precomputed results; 32 GB required for full reproduction (DMD training and precomputation)
-- **Disk space**: ~1.5 GB for precomputed results only; ~24 GB for full raw data reproduction
-- **OS**: Linux or macOS recommended; Windows users should use WSL
+- Python 3.11 and the packages in `environment.yml`, including a pinned PyDMD commit (installed by conda, see below).
+- About 1 GB of disk for the hindcast and mrCOSTS inputs and outputs.
+- For the full-resolution example (Figs 6–8): the raw observations (23 GB) and enough memory to load them at once when building the example data (it has been run on a 16 GB laptop). The example output takes another 400 MB.
+- Linux or macOS; on Windows, use WSL.
 
-## Quick start (just the figures)
-
-### 1. Predictive DMD model
+## Setup
 
 ```bash
 conda env create -f environment.yml
 conda activate sic_dmd
 ```
 
-Download `precomputed_results.pkl` from the GitHub Release page and place
-it in `data/`. Then run any figure script:
+This also installs `icedmd` from `src/` as an editable package.
+
+All commands below run from `scripts/` and take no options: the scripts use fixed paths in the repo, and the settings are in `configs/`. Outputs go to `results/` and figures to `figures/`.
+
+## Data
+
+The inputs are listed in [`data/README.md`](data/README.md).
+
+- The raw observations: OSI SAF v2.0 daily sea ice concentration on the 25 km grid, 1989–2024, processed into a pickle (`Antarctic_years_1989_2024i.pkl`, 23 GB) and available via Zenodo (https://doi.org/10.5281/zenodo.19679650). They are not provided through this repository. Download that file and add it to `data/`.
+
+Most of the downstream results, including the hindcasts and the mrCOSTS analysis, can be derived from the files included in the repository via git in `data/`:
+
+- The observations coarsened to 15 days and 150 km x 150 km (`coarsened-15day.all-years.v2024-09-20.nc`, 36 MB). It is used by the hindcast and the mrCOSTS notebook.
+- A land mask (`land-mask.nc`).
+
+To run the full-resolution example, you must first download the raw observations from Zenodo and run `build_data_from_raw_obs.py` (from `scripts/`) to create:
+
+- `example-2022-12-01.nc` (294 MB), which is used in the full-resolution example forecast (Figs 6–8).
+
+The same script also recreates the two files in git from the raw observations, identical to them.
+
+The mrCOSTS figures come from saved fits, which you download from Zenodo (to be uploaded) into `data/`:
+
+- `mrCOSTS fits/*.nc` (320 MB): the saved mrCOSTS fits behind Figs 1–5 and S1.
+
+## Hindcast
 
 ```bash
-python scripts/script_figure_6.py
-python scripts/script_figure_7.py
-python scripts/script_figure_8.py
+python build_climatologies.py
+python run_hindcast.py
+python figure_regime_summary.py
+python figure_crps_regimes.py
 ```
-### 2. mrCOSTS analysis
 
-Run the python script version of the mrCOSTS notebook but first set the `fit` flag 
-(line 158) to be True. Then it can be run as:
+`build_climatologies.py` writes the climatology cache (`data/climatology-cache.nc`, a few seconds). The climatologies use only the 15-day snapshots up to each fit end, the same ones the fit uses. `run_hindcast.py` runs the model configs listed in `configs/hindcast.toml`, the DMD ablation configs in `configs/dmd-ablation.toml` (if `run_ablation` is true) and the two climatologies, and writes one `results/hindcast.<name>.nc` for each (under 1 min); these outputs are also in git, so the figure scripts run without the first two steps.
+
+## Example forecast (Figs 6–8)
 
 ```bash
-python mrCOSTS\ analysis/ice-dmd_mrcosts-figs.py
+python build_data_from_raw_obs.py
+python run_example.py
+python figure_6_example_sia.py
+python figure_7_example_mae.py
+python figure_8_example_maps.py
 ```
 
-### 3. Results
+`build_data_from_raw_obs.py` needs the raw observations in `data/` and takes about 2 min. `run_example.py` takes about 2 min and writes a 400 MB output, which is not in git.
 
-Output of all scripts appears in `figures/`.
+## mrCOSTS analysis (Figs 1–5, S1)
 
-## Full reproduction from raw data
-
-### 1. Obtain the data
-
-Download the files listed below and place them under `data/`:
-
-| File | Size | Source |
-|------|------|--------|
-| `ice_conc_sh_ease2-250_icdr-v2p0_*.nc` | 5.7MB per day| OSI-SAF v2.0 ([DOI](http://dx.doi.org/10.15770/EUM_SAF_OSI_0008)) |
-| `Antarctic_years_1989_2024i.pkl` | 22 GB | Zenodo ([DOI](https://doi.org/10.5281/zenodo.19679650)) (post-processed) |
-| `DMD_r_5_day_34_0_thin_2_win_7.pkl` | 616 MB | GitHub Release (upload in progress) |
-| `precomputed_results.pkl` | 1.3 GB | GitHub Release (upload in progress) |
-| `coarsened-15day.all-years.v2024-09-20.nc` | 36 MB | Github |
-| `land-mask.nc` | 1.5 MB | Github |
-
-> **Note:** The OSI SAF observation data is temporarily hosted on Dropbox via the
-> link above. We will soon upload all data files to Zenodo and Hugging Face
-> for permanent archival.
-
-The precomputed file is enough to generate all predictive DMD figures.
-Both `DMD_r_5_day_34_0_thin_2_win_7.pkl` and `precomputed_results.pkl` can
-be regenerated from the raw observations using `train_dmd.py` and
-`precompute.py` (see steps 2–3 below).
-
-The `coarsened-15day.all-years.v2024-09-20.nc` and `land-mask` files are for the 
-mrCOSTS analysis. The original data were coarsened to 150 km x 150 km grids and 15 day 
-averages since the high-frequency, high spatial resolution components of the system 
-were not targetted. The land mask simply masks the location of Antarctica.
-
-### 2. Train predictive DMD model (optional -- skip if you downloaded precomputed_results.pkl)
-
-This loads the raw observations (~22 GB), builds a window-averaged training
-set, and trains a 100-member bootstrap DMD ensemble via BOPDMD.
-Requires at least 32 GB of RAM.
+Run the notebook `mrCOSTS analysis/ice-dmd_mrcosts-figs.ipynb` with the `sic_dmd` kernel, or its script version:
 
 ```bash
-python scripts/train_dmd.py
+python "mrCOSTS analysis/ice-dmd_mrcosts-figs.py"
 ```
 
-Output: `data/DMD_r_5_day_34_0_thin_2_win_7.pkl` (~616 MB)
+By default (`fit = False`) it reads the saved fits from `data/mrCOSTS fits/` and reproduces the paper's figures. With `fit = True` it refits mrCOSTS and overwrites the saved fits.
 
-### 3. Precompute the predictive model (optional -- skip if you downloaded precomputed_results.pkl)
+## Reproducibility notes
 
-This loads the raw observations and the DMD model from the previous step,
-evaluates the ensemble on training and prediction windows, computes
-climatology statistics, and writes `data/precomputed_results.pkl`.
-Requires at least 32 GB of RAM.
-
-```bash
-python scripts/precompute.py
-```
-
-### 4. Generate predictive DMD model figures
-
-Each script loads the precomputed results and runs in a few seconds:
-
-```bash
-python scripts/script_figure_6.py     # Total ice coverage prediction
-python scripts/script_figure_7.py     # Forecast MAE
-python scripts/script_figure_8.py     # Combined spatial maps + probe time series
-python scripts/script_figure_s1.py    # Supplementary: 2022 reconstruction
-python scripts/script_figure_s2.py    # Supplementary: climatology at probes
-```
-
-## 5. Generate mrCOSTS Figures
-
-The mrCOSTS analysis is located in `notebooks\ice-dmd_mrcosts-figs.ipynb` and can be 
-run using the same environment as the predictive DMD model after setting up jupyter. See
-the data notes above. You will need to make sure the conda environment is visible to
-jupyter lab.
-
-In order to reproduce the mrCOSTS figures you will need to fit mrCOSTS by setting the 
-`fit` flag to `True`.
-
-The script can also be run as
-```bash
-python mrCOSTS\ analysis/ice-dmd_mrcosts-figs.py
-```
+- The figures and outputs in git were made with `environment.yml`. The BOPDMD fits without eigenvalue constraints (configs `none` and `naive-auto-rank`) depend on the BLAS/LAPACK build: other builds change a few fit ends, and the regime statistics by up to about 0.02 × 10⁶ km². The constrained fits, DAP and the climatologies reproduce to rounding.
+- PyDMD is pinned to a commit of the `bopdmd-stability` branch of [klapo/PyDMD](https://github.com/klapo/PyDMD); the eigenvalue constraints the model uses exist only there.
+- The mrCOSTS band assignment depends on the scikit-learn version, which is pinned too.
+- Refitting mrCOSTS with the pinned PyDMD gives somewhat different results from the saved fits (e.g. band periods shift by a few percent) due to changes in PyDMD, so the paper's figures come from the saved fits.
 
 ## Figures
 
-| Script | Paper figure | Description                                        |
-|--------|-------------|----------------------------------------------------|
-| `ice-dmd_mrcosts-figs.ipynb` | Figure 1 | Overview (mrCOSTS components)                      |
-| `ice-dmd_mrcosts-figs.ipynb` | Figure 2 | Interannual variability (mrCOSTS)                  |
-| `ice-dmd_mrcosts-figs.ipynb` | Figure 3 | Background mode spatial patterns                   |
-| `ice-dmd_mrcosts-figs.ipynb` | Figure 4 | mrCOSTS band amplitudes                            |
-| `ice-dmd_mrcosts-figs.ipynb` | Figure 5 | mrCOSTS point diagnosis                            |
-| `script_figure_6.py` | Figure 6 | Total ice coverage: DMD vs climatology             |
-| `script_figure_7.py` | Figure 7 | Mean absolute error of DMD forecast                |
-| `script_figure_8.py` | Figure 8 | Observed vs predicted SIC maps + probe time series |
-| `script_figure_s1.py` | Suppl. S1 | DMD reconstruction quality (2022)                  |
-| `script_figure_s2.py` | Suppl. S2 | Climatology vs 2023 at probe locations             |
+| Script | Paper figure | Description |
+|--------|--------------|-------------|
+| `ice-dmd_mrcosts-figs.ipynb` | Figure 1 | Overview (mrCOSTS components) |
+| `ice-dmd_mrcosts-figs.ipynb` | Figure 2 | Interannual variability (mrCOSTS) |
+| `ice-dmd_mrcosts-figs.ipynb` | Figure 3 | Background mode spatial patterns |
+| `ice-dmd_mrcosts-figs.ipynb` | Figure 4 | mrCOSTS band amplitudes |
+| `ice-dmd_mrcosts-figs.ipynb` | Figure 5 | mrCOSTS point diagnosis |
+| `figure_6_example_sia.py` | Figure 6 | Sea ice area of the example forecasts |
+| `figure_7_example_mae.py` | Figure 7 | Concentration error of the example forecasts |
+| `figure_8_example_maps.py` | Figure 8 | Observed and forecast concentration maps |
+| `figure_regime_summary.py` | (to be placed) | Hindcast errors by regime |
+| `figure_crps_regimes.py` | (to be placed) | Hindcast CRPS by regime |
+| `ice-dmd_mrcosts-figs.ipynb` | Suppl. S1 | mrCOSTS fit evaluation |
 
 ## Repository structure
 
 ```
-src/sic_dmd/           Python package with shared utilities
-  config.py            All parameters, paths, and constants
-  data_wrangle.py      Data loading, thinning, leap-year removal
-  dmd_routines.py      DMD training, evaluation, bootstrap
-  plotting.py          Shared plotting helpers (colormaps, maps)
-scripts/               One script per figure + DMD training + precompute
-data/                  Input data (not tracked in git except those used to fit mrCOSTS)
-figures/               Generated figures (not tracked in git)
-mrCOSTS analysis/      Notebook and script for performing the mrCOSTS analysis
+src/icedmd/
+  data.py             15-day snapshots, fit/forecast times, mask, SIA
+  climatology.py      backward-looking climatologies
+  predictive_dmd.py   IceDMD: config, BOPDMD settings, forecasts, bagging ensemble
+  dap.py              damped anomaly persistence
+  evaluate.py         MAE, SIA error, regime statistics
+  utils.py            small common operations
+  hindcast_dmd.py     hindcast loop for IceDMD
+  hindcast_dap.py     hindcast loop for DAP
+configs/              hindcast.toml, example.toml and one file per model variant
+scripts/              data from the raw observations, climatologies, hindcast,
+                      example, figures
+results/              hindcast outputs (in git) and the example output (not in git)
+data/                 inputs, see data/README.md
+figures/              figures
+mrCOSTS analysis/     the mrCOSTS notebook and its script version
 ```
+
+`build_data_from_raw_obs.py` builds all data files (the land mask, the 15-day file and the example data) from the raw observations on Zenodo. The example data are needed for Figs 6–8; the other two files are in git and come out identical (see `data/README.md`).
 
 ## Citation
 
@@ -158,13 +136,12 @@ If you use this code or data in your work, please cite:
 
 ```bibtex
 @misc{yatsyshin2026multiscaledecompositionrevealspredictable,
-      title={Multiscale Decomposition Reveals Predictable Interannual Variability and Climate Trends in Antarctic Sea Ice Loss}, 
+      title={Multiscale Decomposition Reveals Predictable Interannual Variability and Climate Trends in Antarctic Sea Ice Loss},
       author={Peter Yatsyshin and Karl Lapo and Oliver Strickson and Louisa van Zeeland and J. Scott Hosking and J. Nathan Kutz},
       year={2026},
       eprint={2604.26594},
       archivePrefix={arXiv},
       primaryClass={physics.ao-ph},
-      url={https://arxiv.org/abs/2604.26594}, 
+      url={https://arxiv.org/abs/2604.26594},
 }
-
 ```

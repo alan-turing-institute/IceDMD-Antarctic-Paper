@@ -18,7 +18,6 @@ import string
 import sys
 import warnings
 
-import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -160,7 +159,7 @@ if fit:
     print("=" * 60)
     print("fitting mrCOSTS...")
     print("")
-    mrc = mrCOSTS(
+    mrc = mrcosts.mrCOSTS(
         svd_rank_array=svd_ranks,
         window_length_array=window_lengths,
         step_size_array=step_sizes,
@@ -191,20 +190,19 @@ print("")
 
 os.chdir(dir_results)
 filename = ".".join([data_name, mrcosts_name])
-file_list = glob.glob(filename + "*.nc")
 
+# If mrCOSTS was fit overwrite any pre-existing fit files with the same name.
+if fit:
+    for f in glob.glob(filename + "*.nc"):
+        os.remove(f)
+    mrc.to_netcdf(filename)
+
+file_list = glob.glob(filename + "*.nc")
 if len(file_list) == 0:
     print(
         "mrCOSTS fits could not be found. mrCOSTS must be fit prior to proceeding by setting `fit=True`."
     )
     sys.exit(1)
-
-# If mrCOSTS was fit overwrite any pre-existing fit files with the same name.
-if fit:
-    file_list = glob.glob(filename + "*.nc")
-    for f in file_list:
-        os.remove(f)
-    mrc.to_netcdf(filename)
 
 mrc = mrcosts.mrCOSTS()
 mrc.from_netcdf(file_list)

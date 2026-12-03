@@ -1,0 +1,22 @@
+# IceDMD ablation model: rank 4 (annual pair + half-annual pair), all three
+# eigenvalue constraints and an initial guess at the expected frequencies.
+# The fit window and forecast length are in hindcast.toml.
+model = "predictive_dmd"
+
+[bopdmd]
+svd_rank = 4
+use_proj = true
+# Real parts limited to |Re| <= real_eig_limit (1/day); only acts with "limited"
+real_eig_limit = 0.01
+# imag_pairs: the oscillatory pairs have Re = 0, so growth or decay sits in the DC
+# mode; PyDMD requires conjugate_pairs with imag_pairs
+eig_constraints = ["limited", "conjugate_pairs"]
+
+[initial_guess]
+# Annual and half-annual cycles, no DC (zero) eigenvalue
+periods_days = [365.25, 182.625]
+include_dc = false
+
+[bagging]
+num_trials = 0
+trial_size = 0.2
